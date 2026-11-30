@@ -1,0 +1,24 @@
+---
+import "../styles/global.css";
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} · Traveland CMS</title>
+  </head>
+  <body>
+    <slot />
+    <div id="toasts" class="pointer-events-none fixed right-4 bottom-4 z-[100] grid gap-2"></div>
+    <script>
+      import "../scripts/ui.ts";
+    </script>
+  </body>
+</html>

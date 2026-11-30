@@ -1,0 +1,61 @@
+---
+import EditorShell from "./EditorShell.astro";
+import Card from "./Card.astro";
+import Field from "./Field.astro";
+import RichText from "./RichText.astro";
+import Toggle from "./Toggle.astro";
+import ImageField from "./ImageField.astro";
+import TagInput from "./TagInput.astro";
+import { authors } from "../data/site";
+
+interface Props {
+  post?: { id: string; title: string; category: string; author: string; date: string; status: string };
+}
+const { post } = Astro.props;
+const isNew = !post;
+const name = post?.title ?? "New post";
+---
+
+<EditorShell
+  title={name}
+  eyebrow={isNew ? "Write a post" : "Edit post"}
+  description={isNew ? "Create a new blog article." : `By ${post.author} · ${post.date}`}
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Blog", href: "/pages/blog" }, { label: name }]}
+  status={post?.status ?? "Draft"}
+  updated={post?.date ?? "Not saved yet"}
+  urlPrefix={`traveland.com/blog/${post?.id ?? "…"}`}
+  seoTitle={post ? `${post.title} – Traveland Blog` : ""}
+  publishLabel={isNew ? "Publish post" : "Update post"}
+>
+  <Card title="Post">
+    <Field label="Title" name="title" value={post?.title ?? ""} placeholder="Give your post a headline" required attrs={{ "data-slug-src": "post" }} />
+    <Field label="URL slug" name="slug" value={post?.id ?? ""} prefix="/blog/" attrs={{ "data-slug-dst": "post" }} />
+    <Field label="Excerpt" name="excerpt" rows={2} max={200} value={post ? "A short teaser that appears on the blog list and in social shares." : ""} />
+    <RichText
+      label="Content"
+      name="content"
+      minHeight="340px"
+      value={post ? "<p>Write your article here. Use the toolbar to add headings, lists and links.</p><h2>First section</h2><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>" : ""}
+    />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Discussion & visibility">
+      <Toggle label="Allow comments" name="comments" checked />
+      <Toggle label="Show author box" name="author_box" checked />
+      <Toggle label="Pin to top of the blog" name="pinned" />
+    </Card>
+  </Fragment>
+
+  <Fragment slot="aside">
+    <Card title="Organisation">
+      <Field label="Category" name="category" value={post?.category ?? "Destinations"} options={["Destinations", "Travel tips", "Inspiration", "Company news"]} />
+      <TagInput label="Tags" name="tags" values={["travel", "europe"]} />
+      <Field label="Author" name="author" value={post?.author ?? "Administrator"} options={authors} />
+    </Card>
+    <Card title="Featured image">
+      <ImageField name="featured_image" hint="Recommended 1600 × 900 px" />
+      <Field label="Alt text" name="featured_alt" placeholder="Describe the image" />
+    </Card>
+  </Fragment>
+</EditorShell>

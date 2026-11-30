@@ -1,0 +1,50 @@
+---
+interface Props {
+  label?: string;
+  name: string;
+  value?: string;
+  minHeight?: string;
+}
+const { label, name, value = "", minHeight = "220px" } = Astro.props;
+const tools = [
+  { cmd: "formatBlock", val: "<h2>", label: "H2", title: "Heading" },
+  { cmd: "formatBlock", val: "<p>", label: "¶", title: "Paragraph" },
+  { cmd: "bold", label: "B", title: "Bold", cls: "font-bold" },
+  { cmd: "italic", label: "I", title: "Italic", cls: "italic" },
+  { cmd: "insertUnorderedList", label: "• List", title: "Bulleted list" },
+  { cmd: "insertOrderedList", label: "1. List", title: "Numbered list" },
+  { cmd: "createLink", label: "Link", title: "Insert link" },
+  { cmd: "removeFormat", label: "Clear", title: "Clear formatting" },
+];
+---
+
+<div data-rt>
+  {label && <span class="label">{label}</span>}
+  <div class="border-line focus-within:border-accent focus-within:ring-accent/20 overflow-hidden rounded-lg border bg-[#0e1727] focus-within:ring-2">
+    <div class="border-line bg-panel2 flex flex-wrap gap-1 border-b p-1.5">
+      {
+        tools.map((t) => (
+          <button
+            type="button"
+            data-rt-cmd={t.cmd}
+            data-value={t.val}
+            title={t.title}
+            onmousedown="event.preventDefault()"
+            class={`text-muted rounded-md px-2.5 py-1 text-xs transition hover:bg-white/10 hover:text-white ${t.cls ?? "font-semibold"}`}
+          >
+            {t.label}
+          </button>
+        ))
+      }
+    </div>
+    <div
+      data-rt-editor
+      contenteditable="true"
+      class="rt-editor px-3.5 py-3 text-[13px] leading-relaxed outline-none"
+      style={`min-height:${minHeight}`}
+      set:html={value}
+    >
+    </div>
+  </div>
+  <input type="hidden" name={name} value={value} data-rt-input />
+</div>

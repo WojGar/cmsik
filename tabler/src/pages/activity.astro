@@ -1,0 +1,36 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import FilterBar from "../components/FilterBar.astro";
+import { activity, tones } from "../data/site";
+---
+
+<AdminLayout title="Activity" crumbs={[{ label: "Activity" }]}>
+  <PageHeader eyebrow="Overview" title="Activity log" description="Every content change made in your workspace." />
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search activity…" options={["All", "Pages", "Packages", "Blog", "Media"]} />
+      <div class="px-5 py-2">
+        {activity.map((a) => (
+          <a
+            href={a.href}
+            data-row
+            data-text={`${a.title} ${a.detail}`.toLowerCase()}
+            data-status={a.type}
+            class="border-line/75 flex items-center gap-3 border-b py-3.5 last:border-0 hover:opacity-90"
+          >
+            <div class={`grid size-9 shrink-0 place-items-center rounded-lg text-[10px] font-bold ${tones[a.color]}`}>{a.initials}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] font-semibold">{a.title}</div>
+              <div class="text-muted mt-0.5 text-xs">{a.detail} · {a.type}</div>
+            </div>
+            <div class="text-muted text-xs whitespace-nowrap">{a.time}</div>
+          </a>
+        ))}
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No activity found.</p>
+    </div>
+  </Card>
+</AdminLayout>

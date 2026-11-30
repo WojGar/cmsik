@@ -1,0 +1,64 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import Toggle from "../../components/Toggle.astro";
+import ImageField from "../../components/ImageField.astro";
+import TagInput from "../../components/TagInput.astro";
+import Icon from "../../components/Icon.astro";
+import { media, tile } from "../../data/site";
+
+const images = media.filter((m) => m.type === "Images").slice(0, 8);
+---
+
+<EditorShell
+  title="Gallery"
+  description="Photos shown on your gallery page."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Gallery" }]}
+  status="Published"
+  updated="Nov 12, 2026"
+  urlPrefix="traveland.com/gallery"
+  seoTitle="Travel photo gallery – Traveland"
+  seoDesc="Moments from our journeys: alpine lakes, Adriatic coastlines and Tuscan hills."
+>
+  <Card title="Intro">
+    <Field label="Heading" name="heading" value="Moments from the road" />
+    <Field label="Introduction" name="intro" rows={2} value="A small selection of photos taken by our guides and travellers." />
+  </Card>
+
+  <Card title="Images" subtitle="Reorder, caption or remove images" body={false}>
+    <a slot="actions" href="/media" class="btn btn-sm"><Icon name="image" class="size-3.5" /> Choose from library</a>
+    <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+      {images.map((img, i) => (
+        <div class="border-line bg-panel2 overflow-hidden rounded-lg border">
+          <div class="relative aspect-[4/3]" style={tile(i)}>
+            <span class="absolute top-2 left-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold">#{i + 1}</span>
+            <button type="button" data-confirm={img.name} class="hover:bg-danger absolute top-2 right-2 grid size-7 place-items-center rounded-md bg-black/50 text-white transition" title="Remove">
+              <Icon name="trash" class="size-3.5" />
+            </button>
+          </div>
+          <div class="p-3">
+            <input name={`caption_${i}`} value={img.alt} class="input" placeholder="Caption" />
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="border-line border-t p-5">
+      <ImageField label="Upload new images" name="gallery_upload" multiple />
+    </div>
+  </Card>
+
+  <Card title="Albums" subtitle="Used for filtering on the gallery page">
+    <TagInput name="albums" values={["Mountains", "Coast", "Cities", "Food"]} placeholder="Add album and press Enter" />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Layout">
+      <Field label="Layout style" name="layout" options={["Grid", "Masonry", "Carousel"]} />
+      <Field label="Columns" name="columns" options={["2", "3", "4"]} value="3" />
+      <Toggle label="Enable lightbox" name="lightbox" description="Open images full-screen on click" checked />
+      <Toggle label="Show captions" name="captions" checked />
+      <Toggle label="Show album filters" name="filters" />
+    </Card>
+  </Fragment>
+</EditorShell>

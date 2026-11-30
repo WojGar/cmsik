@@ -1,0 +1,32 @@
+---
+import BareLayout from "../layouts/BareLayout.astro";
+import Field from "../components/Field.astro";
+---
+
+<BareLayout title="Sign in">
+  <div class="grid min-h-screen place-items-center px-4">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 flex items-center justify-center gap-3">
+        <div class="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#48d8cc] to-[#188d9c] text-xl font-extrabold text-[#071a25]">T</div>
+        <div>
+          <div class="text-lg leading-tight font-bold">traveland</div>
+          <div class="text-muted text-[10px] tracking-[0.17em] uppercase">content manager</div>
+        </div>
+      </div>
+      <form data-demo="Sign in" class="card grid gap-4 p-6">
+        <div>
+          <h1 class="text-lg font-bold">Welcome back</h1>
+          <p class="text-muted mt-1 text-[13px]">Sign in to manage your website.</p>
+        </div>
+        <Field label="Email" name="email" type="email" placeholder="you@traveland.com" required />
+        <Field label="Password" name="password" type="password" placeholder="••••••••" required />
+        <div class="flex items-center justify-between text-xs">
+          <label class="text-muted flex items-center gap-2"><input type="checkbox" class="accent-[#36c6c0]" /> Remember me</label>
+          <a href="#" data-toast="Password reset is not connected yet" class="text-accent-soft hover:underline">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-full py-2.5">Sign in</button>
+        <a href="/" class="text-muted hover:text-ink text-center text-xs transition">← Skip and go to dashboard (demo)</a>
+      </form>
+    </div>
+  </div>
+</BareLayout>

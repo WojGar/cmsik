@@ -1,0 +1,38 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import RichText from "../../components/RichText.astro";
+import Toggle from "../../components/Toggle.astro";
+import ImageField from "../../components/ImageField.astro";
+---
+
+<EditorShell
+  title="New page"
+  eyebrow="Add page"
+  description="Create a custom page for your website."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "New page" }]}
+  urlPrefix="traveland.com/…"
+  updated="Not saved yet"
+>
+  <Card title="Page details">
+    <Field label="Page title" name="title" placeholder="e.g. Travel insurance" required attrs={{ "data-slug-src": "page" }} />
+    <Field label="URL slug" name="slug" prefix="traveland.com/" placeholder="travel-insurance" attrs={{ "data-slug-dst": "page" }} />
+    <RichText label="Content" name="content" value="<p>Start writing your page content here…</p>" minHeight="280px" />
+  </Card>
+
+  <Card title="Hero" subtitle="Optional banner at the top of the page">
+    <Field label="Hero heading" name="hero_title" />
+    <Field label="Hero subheading" name="hero_subtitle" rows={2} />
+    <ImageField label="Hero image" name="hero_image" />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Page settings">
+      <Field label="Template" name="template" options={["Default", "Landing page", "Full width", "With sidebar"]} />
+      <Field label="Parent page" name="parent" options={["— None —", "Home", "About", "Services"]} />
+      <Toggle label="Show in main navigation" name="show_in_nav" checked />
+      <Field label="Navigation label" name="nav_label" placeholder="Same as page title" />
+    </Card>
+  </Fragment>
+</EditorShell>

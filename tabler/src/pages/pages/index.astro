@@ -1,0 +1,56 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Card from "../../components/Card.astro";
+import FilterBar from "../../components/FilterBar.astro";
+import StatusBadge from "../../components/StatusBadge.astro";
+import Icon from "../../components/Icon.astro";
+import { pageItems } from "../../data/site";
+---
+
+<AdminLayout title="Pages" crumbs={[{ label: "Pages" }]}>
+  <PageHeader eyebrow="Content" title="Pages" description="All sections of your website in one place.">
+    <a slot="actions" href="/pages/new" class="btn btn-primary"><Icon name="plus" class="size-3.5" /> Add page</a>
+  </PageHeader>
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search pages…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th">Page</th>
+              <th class="th">URL</th>
+              <th class="th">Status</th>
+              <th class="th">Last updated</th>
+              <th class="th text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageItems.map((p) => (
+              <tr data-row data-text={p.name.toLowerCase()} data-status={p.status} class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02]">
+                <td class="td">
+                  <a href={`/pages/${p.slug}`} class="flex items-center gap-3 font-semibold hover:text-accent-soft">
+                    <span class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name={p.icon} class="size-4" /></span>
+                    {p.name}
+                  </a>
+                </td>
+                <td class="td text-muted">/{p.slug === "home" ? "" : p.slug}</td>
+                <td class="td"><StatusBadge status={p.status} /></td>
+                <td class="td text-muted">{p.updated}</td>
+                <td class="td">
+                  <div class="flex justify-end gap-1">
+                    <a href={`/pages/${p.slug}`} class="icon-btn" title="Edit"><Icon name="pencil" class="size-4" /></a>
+                    <button type="button" class="icon-btn" title="Preview" data-toast="Preview is not connected yet"><Icon name="eye" class="size-4" /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No pages match your search.</p>
+    </div>
+  </Card>
+</AdminLayout>

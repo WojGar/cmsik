@@ -1,0 +1,135 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Icon from "../components/Icon.astro";
+import StatusBadge from "../components/StatusBadge.astro";
+import { pageItems, activity, tones } from "../data/site";
+
+const stats = [
+  { label: "Total pages", value: "7", note: "Website sections", icon: "pages", href: "/pages" },
+  { label: "Published posts", value: "12", note: "Visible on your website", icon: "file", href: "/pages/blog" },
+  { label: "Drafts", value: "3", note: "Waiting for publication", icon: "clock", href: "/pages" },
+  { label: "Media files", value: "48", note: "Images in your library", icon: "image", href: "/media" },
+];
+const quick = [
+  { title: "Add package", note: "Create a travel offer", icon: "plus", href: "/pages/packages/new" },
+  { title: "Write a post", note: "Create a blog article", icon: "file", href: "/pages/blog/new" },
+  { title: "Add images", note: "Open media library", icon: "image", href: "/media" },
+  { title: "Edit homepage", note: "Update your website", icon: "home", href: "/pages/home" },
+];
+const addMenu = [
+  { title: "New page", icon: "pages", href: "/pages/new" },
+  { title: "Travel package", icon: "plane", href: "/pages/packages/new" },
+  { title: "Blog post", icon: "file", href: "/pages/blog/new" },
+  { title: "Upload media", icon: "upload", href: "/media" },
+];
+---
+
+<AdminLayout title="Dashboard">
+  <PageHeader eyebrow="Overview" title="Good evening, Administrator" description="Here’s what’s happening with your website today." greeting>
+    <div slot="actions" data-dropdown class="relative">
+      <button type="button" data-dropdown-btn class="btn btn-primary px-4 py-2.5">
+        <Icon name="plus" class="size-3.5" /> Add new content <Icon name="chevron" class="size-3.5" />
+      </button>
+      <div data-dropdown-menu hidden class="bg-panel border-line2 absolute right-0 z-30 mt-2 w-56 rounded-xl border p-1.5 shadow-2xl shadow-black/50">
+        {addMenu.map((m) => (
+          <a href={m.href} class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] transition hover:bg-white/5">
+            <Icon name={m.icon} class="text-accent-soft size-4" /> {m.title}
+          </a>
+        ))}
+      </div>
+    </div>
+  </PageHeader>
+
+  <!-- Statystyki -->
+  <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {stats.map((s) => (
+      <a href={s.href} class="bg-panel border-line block min-h-[115px] rounded-xl border p-4 transition hover:border-[#3c7f85] lg:p-[18px]">
+        <div class="text-muted flex items-center justify-between text-xs">
+          <span>{s.label}</span>
+          <span class="text-accent-soft grid size-[30px] place-items-center rounded-lg bg-[#1c3446]"><Icon name={s.icon} class="size-4" /></span>
+        </div>
+        <div class="mt-2 text-[27px] leading-tight font-bold tracking-tight">{s.value}</div>
+        <div class="text-[11px] text-[#8293aa]">{s.note}</div>
+      </a>
+    ))}
+  </section>
+
+  <section class="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,.85fr)]">
+    <!-- Strony -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Website pages</div>
+          <div class="card-sub">Publication status of your main pages</div>
+        </div>
+        <a href="/pages" class="text-accent-soft text-[11px] font-semibold hover:underline">Manage pages →</a>
+      </div>
+      <div class="px-5 py-1">
+        {pageItems.map((p) => (
+          <a href={`/pages/${p.slug}`} class="border-line/75 flex items-center justify-between gap-3.5 border-b py-3.5 transition last:border-0 hover:opacity-90">
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="grid size-8 shrink-0 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name={p.icon} class="size-4" /></div>
+              <div>
+                <div class="text-xs font-semibold">{p.name}</div>
+                <div class="text-muted mt-0.5 text-[10px]">Last updated {p.updated}</div>
+              </div>
+            </div>
+            <StatusBadge status={p.status} />
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="grid content-start gap-4">
+      <!-- Quick actions -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Quick actions</div>
+            <div class="card-sub">Jump straight into content management</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 p-4">
+          {quick.map((q) => (
+            <a href={q.href} class="bg-panel2 border-line flex min-h-[62px] items-center gap-2.5 rounded-lg border p-3 transition hover:border-[#3c7f85] hover:bg-[#192b40]">
+              <span class="text-accent-soft grid size-[29px] shrink-0 place-items-center rounded-md bg-[#1c3947]"><Icon name={q.icon} class="size-4" /></span>
+              <span>
+                <strong class="block text-[11px]">{q.title}</strong>
+                <small class="text-muted mt-0.5 block text-[10px]">{q.note}</small>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Aktywność -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Recent activity</div>
+            <div class="card-sub">Latest content changes</div>
+          </div>
+          <a href="/activity" class="text-accent-soft text-[11px] font-semibold hover:underline">View all</a>
+        </div>
+        <div class="px-5 py-2">
+          {activity.slice(0, 4).map((a) => (
+            <a href={a.href} class="border-line/75 flex gap-3 border-b py-3 last:border-0">
+              <div class={`grid size-[31px] shrink-0 place-items-center rounded-lg text-[9px] font-bold ${tones[a.color]}`}>{a.initials}</div>
+              <div>
+                <div class="text-[11px] font-semibold">{a.title}</div>
+                <div class="text-muted mt-0.5 text-[10px]">{a.detail}</div>
+              </div>
+              <div class="ml-auto pt-0.5 text-[10px] whitespace-nowrap text-[#74869d]">{a.time}</div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="border-accent/20 bg-accent/5 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3.5 text-[11px] text-[#9eb6c5]">
+    <Icon name="sparkles" class="text-accent-soft size-4 shrink-0" />
+    <span><strong class="text-[#c4d7e2]">Your content, one place.</strong> Manage pages, travel packages, blog posts and images from your Traveland workspace.</span>
+  </div>
+</AdminLayout>

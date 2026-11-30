@@ -1,0 +1,59 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import Repeater from "../../components/Repeater.astro";
+import Toggle from "../../components/Toggle.astro";
+
+const icons = ["Plane", "Hotel", "Map", "Shield", "Car", "Camera", "Star"];
+---
+
+<EditorShell
+  title="Services"
+  description="What Traveland offers to your customers."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Services" }]}
+  status="Published"
+  updated="Nov 12, 2026"
+  urlPrefix="traveland.com/services"
+  seoTitle="Travel services – Traveland"
+  seoDesc="From flights and hotels to private guides and travel insurance — everything for a stress-free trip."
+>
+  <Card title="Intro">
+    <Field label="Heading" name="heading" value="Everything for a stress-free trip" />
+    <Field label="Introduction" name="intro" rows={3} value="Whether you are planning a weekend away or a month-long adventure, we take care of the details." />
+  </Card>
+
+  <Card title="Services list" subtitle="Each service is shown as a card on the page">
+    <Repeater
+      addLabel="Add service"
+      prefill={[
+        { icon: "Plane", title: "Flights & transfers", text: "Best fares and door-to-door airport transfers.", link: "/contact" },
+        { icon: "Hotel", title: "Hand-picked stays", text: "Boutique hotels and family-run guesthouses.", link: "/packages" },
+        { icon: "Map", title: "Private guides", text: "Local experts for tailor-made experiences.", link: "/contact" },
+        { icon: "Shield", title: "Travel insurance", text: "Comprehensive cover from partner insurers.", link: "/contact" },
+      ]}
+    >
+      <div class="grid gap-3 sm:grid-cols-[140px_1fr]">
+        <Field label="Icon" name="services[icon]" options={icons} />
+        <Field label="Title" name="services[title]" />
+      </div>
+      <Field label="Description" name="services[text]" rows={2} />
+      <Field label="Link" name="services[link]" placeholder="/contact" />
+    </Repeater>
+  </Card>
+
+  <Card title="Call to action">
+    <Field label="Heading" name="cta_title" value="Not sure where to start?" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Button label" name="cta_label" value="Plan my trip" />
+      <Field label="Button link" name="cta_link" value="/contact" />
+    </div>
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Display options">
+      <Field label="Cards per row" name="columns" options={["2", "3", "4"]} value="2" />
+      <Toggle label="Show call to action" name="show_cta" checked />
+    </Card>
+  </Fragment>
+</EditorShell>

@@ -1,0 +1,29 @@
+---
+import Icon from "./Icon.astro";
+interface Props {
+  placeholder?: string;
+  options?: string[];
+}
+const { placeholder = "Search…", options = ["All", "Published", "Draft"] } = Astro.props;
+---
+
+<div class="border-line flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
+  <label class="relative block sm:w-72">
+    <Icon name="search" class="text-dim pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+    <input type="search" data-filter-input placeholder={placeholder} class="input pl-9" />
+  </label>
+  <div class="flex flex-wrap gap-1.5">
+    {
+      options.map((o, i) => (
+        <button
+          type="button"
+          data-filter-status={o}
+          data-active={i === 0 ? "true" : "false"}
+          class="border-line text-muted hover:text-ink data-[active=true]:border-accent/50 data-[active=true]:bg-accent/10 data-[active=true]:text-accent-soft rounded-full border px-3 py-1.5 text-xs font-semibold transition"
+        >
+          {o}
+        </button>
+      ))
+    }
+  </div>
+</div>

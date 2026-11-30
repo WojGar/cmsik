@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0c1220;
+  --color-side: #0e1727;
+  --color-panel: #121b2c;
+  --color-panel2: #152238;
+  --color-line: #243249;
+  --color-line2: #2a3b52;
+  --color-ink: #edf3fb;
+  --color-muted: #8998ad;
+  --color-dim: #64758d;
+  --color-accent: #36c6c0;
+  --color-accent-soft: #5ed5ce;
+  --color-ok: #5bd6a1;
+  --color-warn: #edc16e;
+  --color-danger: #f0707a;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-bg text-ink font-sans text-sm antialiased;
+  }
+  ::selection {
+    background: rgba(54, 198, 192, 0.35);
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-panel border-line overflow-hidden rounded-xl border;
+  }
+  .card-head {
+    @apply border-line flex items-center justify-between gap-3 border-b px-5 py-4;
+  }
+  .card-title {
+    @apply text-sm font-bold;
+  }
+  .card-sub {
+    @apply text-muted mt-0.5 text-[11px];
+  }
+  .card-body {
+    @apply grid gap-4 p-5;
+  }
+  .eyebrow {
+    @apply text-accent mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold text-[#c4d3e4];
+  }
+  .hint {
+    @apply text-muted text-[11px];
+  }
+  .input {
+    @apply border-line text-ink placeholder:text-dim focus:border-accent focus:ring-accent/20 w-full rounded-lg border bg-[#0e1727] px-3 py-2 text-[13px] transition outline-none focus:ring-2;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#2c455b] bg-[#1a2c40] px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-[#d9e8f2] transition hover:brightness-110;
+  }
+  .btn-primary {
+    @apply bg-accent border-accent text-[#08212a];
+  }
+  .btn-danger {
+    @apply bg-danger/10 border-danger/30 text-danger;
+  }
+  .btn-sm {
+    @apply px-2.5 py-1.5;
+  }
+  .badge {
+    @apply inline-block rounded-full px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap;
+  }
+  .badge-ok {
+    @apply text-ok bg-ok/12;
+  }
+  .badge-warn {
+    @apply text-warn bg-warn/12;
+  }
+  .badge-info {
+    @apply bg-[#4f9bf0]/15 text-[#8ec8ff];
+  }
+  .th {
+    @apply px-5 py-3 font-semibold;
+  }
+  .td {
+    @apply px-5 py-3.5 align-middle;
+  }
+  .icon-btn {
+    @apply text-muted grid size-8 place-items-center rounded-md transition hover:bg-white/5 hover:text-white;
+  }
+  .rt-editor h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.35rem;
+  }
+  .rt-editor p {
+    margin: 0.4rem 0;
+  }
+  .rt-editor ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+    margin: 0.4rem 0;
+  }
+  .rt-editor ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+    margin: 0.4rem 0;
+  }
+  .rt-editor a {
+    color: var(--color-accent-soft);
+    text-decoration: underline;
+  }
+}

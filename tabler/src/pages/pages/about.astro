@@ -1,0 +1,58 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import RichText from "../../components/RichText.astro";
+import ImageField from "../../components/ImageField.astro";
+import Repeater from "../../components/Repeater.astro";
+import Toggle from "../../components/Toggle.astro";
+---
+
+<EditorShell
+  title="About"
+  description="Your company story, numbers and team."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "About" }]}
+  status="Published"
+  updated="Nov 14, 2026"
+  urlPrefix="traveland.com/about"
+  seoTitle="About Traveland – our story and team"
+  seoDesc="Meet the people behind Traveland and learn why we design small-group journeys across Europe."
+>
+  <Card title="Intro">
+    <Field label="Page heading" name="heading" value="We turn trips into stories" max={70} />
+    <Field label="Lead paragraph" name="lead" rows={3} value="Traveland was founded in 2014 by a handful of friends who believed travel should be slower, smaller and more human." />
+    <ImageField label="Cover image" name="cover" />
+  </Card>
+
+  <Card title="Our story">
+    <RichText
+      name="story"
+      value="<h2>How it started</h2><p>What began as weekend trips for friends grew into a boutique travel agency with partners in more than twelve countries.</p><p>Today we design <strong>small-group journeys</strong> that put local people, food and landscapes first.</p>"
+    />
+  </Card>
+
+  <Card title="Key numbers" subtitle="Displayed as a row of stats">
+    <Repeater
+      addLabel="Add stat"
+      prefill={[
+        { value: "12+", label: "Years of experience" },
+        { value: "4,800", label: "Happy travellers" },
+        { value: "18", label: "Destinations" },
+      ]}
+    >
+      <div class="grid gap-3 sm:grid-cols-[140px_1fr]">
+        <Field label="Value" name="stats[value]" placeholder="12+" />
+        <Field label="Label" name="stats[label]" placeholder="Years of experience" />
+      </div>
+    </Repeater>
+  </Card>
+
+  
+
+  <Fragment slot="settings">
+    <Card title="Display options">
+      <Toggle label="Show team section" name="show_team" checked />
+      <Toggle label="Show key numbers" name="show_stats" checked />
+    </Card>
+  </Fragment>
+</EditorShell>

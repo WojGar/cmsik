@@ -1,0 +1,75 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import Toggle from "../../components/Toggle.astro";
+import Repeater from "../../components/Repeater.astro";
+---
+
+<EditorShell
+  title="Contact"
+  description="Contact details, opening hours and contact form settings."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Contact" }]}
+  status="Published"
+  updated="Nov 8, 2026"
+  urlPrefix="traveland.com/contact"
+  seoTitle="Contact Traveland – plan your trip"
+  seoDesc="Get in touch with our travel experts by phone, email or the contact form."
+>
+  <Card title="Page intro">
+    <Field label="Heading" name="heading" value="Let’s plan your next trip" />
+    <Field label="Introduction" name="intro" rows={2} value="Tell us where you want to go and we will get back to you within one working day." />
+  </Card>
+
+  <Card title="Contact details">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Email" name="email" type="email" value="hello@traveland.com" />
+      <Field label="Phone" name="phone" type="tel" value="+48 61 123 45 67" />
+      <Field label="WhatsApp" name="whatsapp" type="tel" placeholder="+48 …" />
+      <Field label="City / country" name="city" value="Poznań, Poland" />
+    </div>
+    <Field label="Street address" name="address" rows={2} value={"ul. Przykładowa 12/3\n61-001 Poznań"} />
+  </Card>
+
+  <Card title="Opening hours">
+    <Repeater
+      addLabel="Add hours"
+      prefill={[
+        { days: "Monday – Friday", hours: "9:00 – 17:00" },
+        { days: "Saturday", hours: "10:00 – 14:00" },
+        { days: "Sunday", hours: "Closed" },
+      ]}
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <Field label="Days" name="hours[days]" />
+        <Field label="Hours" name="hours[hours]" />
+      </div>
+    </Repeater>
+  </Card>
+
+  <Card title="Contact form">
+    <Field label="Send messages to" name="recipient" type="email" value="hello@traveland.com" />
+    <Field label="Email subject prefix" name="subject_prefix" value="[Website] " />
+    <Field label="Success message" name="success" rows={2} value="Thank you! We’ll get back to you shortly." />
+    <div class="border-line grid gap-4 border-t pt-4">
+      <Toggle label="Ask for phone number" name="f_phone" checked />
+      <Toggle label="Ask for preferred travel dates" name="f_dates" checked />
+      <Toggle label="Ask for number of travellers" name="f_people" />
+      <Toggle label="Enable spam protection (reCAPTCHA)" name="recaptcha" checked />
+    </div>
+  </Card>
+
+  <Card title="Map">
+    <Toggle label="Show map" name="show_map" checked />
+    <Field label="Embed URL" name="map_url" placeholder="https://www.google.com/maps/embed?…" hint="Paste the iframe src from Google Maps" />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Social links">
+      <Field label="Facebook" name="facebook" prefix="facebook.com/" />
+      <Field label="Instagram" name="instagram" prefix="instagram.com/" />
+      <Field label="YouTube" name="youtube" prefix="youtube.com/" />
+      <Field label="TikTok" name="tiktok" prefix="tiktok.com/@" />
+    </Card>
+  </Fragment>
+</EditorShell>

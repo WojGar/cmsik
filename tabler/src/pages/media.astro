@@ -1,0 +1,99 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import FilterBar from "../components/FilterBar.astro";
+import ImageField from "../components/ImageField.astro";
+import Icon from "../components/Icon.astro";
+import { media, tile } from "../data/site";
+---
+
+<AdminLayout title="Media Library" crumbs={[{ label: "Media Library" }]}>
+  <PageHeader eyebrow="Content" title="Media Library" description={`${media.length} files · images and documents used across your website`}>
+    <label slot="actions" class="btn btn-primary cursor-pointer">
+      <Icon name="upload" class="size-3.5" /> Upload files
+      <input type="file" multiple class="sr-only" data-image-input />
+    </label>
+  </PageHeader>
+
+  <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="grid gap-5">
+      <Card title="Upload" subtitle="Drag files into the box or click to browse">
+        <ImageField name="upload" multiple hint="PNG, JPG, WebP or PDF up to 10 MB each" />
+      </Card>
+
+      <Card body={false}>
+        <div data-filter>
+          <FilterBar placeholder="Search files…" options={["All", "Images", "Documents"]} />
+          <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+            {media.map((m, i) => (
+              <button
+                type="button"
+                data-row
+                data-media-item
+                data-selected="false"
+                data-text={`${m.name} ${m.alt}`.toLowerCase()}
+                data-status={m.type}
+                data-name={m.name}
+                data-size={m.size}
+                data-dim={m.dim}
+                data-date={m.date}
+                data-alt={m.alt}
+                data-type={m.type}
+                data-url={`/uploads/${m.name}`}
+                data-tile={tile(i)}
+                class="border-line bg-panel2 hover:border-accent/50 data-[selected=true]:border-accent data-[selected=true]:ring-accent/30 overflow-hidden rounded-lg border text-left transition data-[selected=true]:ring-2"
+              >
+                <div class="grid aspect-[4/3] place-items-center" style={m.type === "Images" ? tile(i) : "background:#1b2b40"}>
+                  {m.type === "Documents" && <Icon name="file" class="text-muted size-8" />}
+                </div>
+                <div class="p-2.5">
+                  <div class="truncate text-xs font-semibold">{m.name}</div>
+                  <div class="text-muted mt-0.5 text-[10px]">{m.size} · {m.date}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+          <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No files match your search.</p>
+        </div>
+      </Card>
+    </div>
+
+    <!-- Szczegóły pliku -->
+    <aside class="xl:sticky xl:top-24">
+      <Card title="File details">
+        <div data-media-empty class="text-muted py-8 text-center text-[13px]">
+          <Icon name="image" class="text-dim mx-auto mb-2 size-7" />
+          Select a file to see its details.
+        </div>
+        <form data-demo="Details saved" data-media-detail hidden class="grid gap-4">
+          <div data-media-preview class="aspect-video rounded-lg"></div>
+          <div class="grid gap-1.5 text-xs">
+            <div class="flex justify-between gap-3"><span class="text-muted">File name</span><span data-media-field="name" class="truncate font-medium"></span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted">Type</span><span data-media-field="type" class="font-medium"></span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted">Size</span><span data-media-field="size" class="font-medium"></span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted">Dimensions</span><span data-media-field="dim" class="font-medium"></span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted">Uploaded</span><span data-media-field="date" class="font-medium"></span></div>
+          </div>
+          <label class="block">
+            <span class="label">Alt text</span>
+            <input name="alt" class="input" data-media-field="alt" placeholder="Describe the image" />
+          </label>
+          <label class="block">
+            <span class="label">Caption</span>
+            <textarea name="caption" rows="2" class="input resize-y" placeholder="Optional caption"></textarea>
+          </label>
+          <label class="block">
+            <span class="label">File URL</span>
+            <input readonly class="input text-muted" data-media-field="url" />
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary flex-1">Save</button>
+            <button type="button" data-media-copy data-copy="" class="btn" title="Copy URL"><Icon name="copy" class="size-3.5" /></button>
+            <button type="button" data-confirm="this file" class="btn btn-danger" title="Delete"><Icon name="trash" class="size-3.5" /></button>
+          </div>
+        </form>
+      </Card>
+    </aside>
+  </div>
+</AdminLayout>

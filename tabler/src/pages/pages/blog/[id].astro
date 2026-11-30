@@ -1,0 +1,11 @@
+---
+import PostForm from "../../../components/PostForm.astro";
+import { posts } from "../../../data/site";
+
+export function getStaticPaths() {
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+---
+
+<PostForm post={post} />

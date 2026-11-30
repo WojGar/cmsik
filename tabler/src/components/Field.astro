@@ -1,0 +1,73 @@
+---
+interface Option {
+  value: string;
+  label: string;
+}
+interface Props {
+  label?: string;
+  name: string;
+  type?: string;
+  value?: string;
+  placeholder?: string;
+  hint?: string;
+  rows?: number;
+  options?: (string | Option)[];
+  max?: number;
+  prefix?: string;
+  class?: string;
+  required?: boolean;
+  attrs?: Record<string, string>;
+}
+const {
+  label,
+  name,
+  type = "text",
+  value = "",
+  placeholder = "",
+  hint,
+  rows,
+  options,
+  max,
+  prefix,
+  class: cls = "",
+  required = false,
+  attrs = {},
+} = Astro.props;
+const opts = (options ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+---
+
+<label class={`block ${cls}`}>
+  {label && <span class="label">{label}{required && <span class="text-danger"> *</span>}</span>}
+  {
+    options ? (
+      <select name={name} class="input" {...attrs}>
+        {opts.map((o) => (
+          <option value={o.value} selected={o.value === value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    ) : rows ? (
+      <textarea name={name} rows={rows} placeholder={placeholder} class="input resize-y" data-max={max} {...attrs}>{value}</textarea>
+    ) : prefix ? (
+      <span class="border-line focus-within:border-accent focus-within:ring-accent/20 flex overflow-hidden rounded-lg border bg-[#0e1727] focus-within:ring-2">
+        <span class="border-line text-dim grid place-items-center border-r px-3 text-xs">{prefix}</span>
+        <input type={type} name={name} value={value} placeholder={placeholder} required={required} class="placeholder:text-dim min-w-0 flex-1 bg-transparent px-3 py-2 text-[13px] outline-none" {...attrs} />
+      </span>
+    ) : (
+      <input type={type} name={name} value={value} placeholder={placeholder} required={required} class="input" data-max={max} {...attrs} />
+    )
+  }
+  {
+    (hint || max) && (
+      <span class="mt-1.5 flex items-start justify-between gap-3">
+        <span class="hint">{hint}</span>
+        {max && (
+          <span data-counter class="text-muted shrink-0 text-[11px] tabular-nums">
+            0/{max}
+          </span>
+        )}
+      </span>
+    )
+  }
+</label>
