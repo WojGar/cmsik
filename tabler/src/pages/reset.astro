@@ -1,0 +1,53 @@
+---
+import BareLayout from "../layouts/BareLayout.astro";
+import Field from "../components/Field.astro";
+import Icon from "../components/Icon.astro";
+
+// SSR: czytaj token z URL (?token=...)
+const token = Astro.url.searchParams.get("token") ?? "";
+---
+
+<BareLayout title="Reset password">
+  <div class="grid min-h-screen place-items-center px-4">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 flex items-center justify-center gap-3">
+        <div class="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#48d8cc] to-[#188d9c] text-xl font-extrabold text-[#071a25]">T</div>
+        <div>
+          <div class="text-lg leading-tight font-bold">traveland</div>
+          <div class="text-muted text-[10px] tracking-[0.17em] uppercase">content manager</div>
+        </div>
+      </div>
+
+      <form data-api="/api/auth/reset" data-method="POST" data-redirect="/login" class="card grid gap-4 p-6">
+        <div>
+          <h1 class="text-lg font-bold">Set a new password</h1>
+          <p class="text-muted mt-1 text-[13px]">Enter the reset token and your new password.</p>
+        </div>
+        <Field label="Reset token" name="token" value={token} placeholder="Paste the token from the forgot-password step" required />
+        <Field label="New password" name="password" type="password" placeholder="••••••••" required />
+        <Field label="Confirm password" name="password_confirm" type="password" placeholder="••••••••" required />
+        <button type="submit" class="btn btn-primary w-full py-2.5">Reset password</button>
+        <a href="/login" class="text-muted hover:text-ink text-center text-xs transition">← Back to sign in</a>
+      </form>
+    </div>
+  </div>
+</BareLayout>
+
+<script>
+  // Validate password confirmation before submit
+  document.addEventListener("submit", (e) => {
+    const f = e.target as HTMLFormElement;
+    if (!f.matches('form[data-api="/api/auth/reset"]')) return;
+    const pw = (f.querySelector('[name="password"]') as HTMLInputElement)?.value;
+    const pw2 = (f.querySelector('[name="password_confirm"]') as HTMLInputElement)?.value;
+    if (pw !== pw2) {
+      e.preventDefault();
+      e.stopPropagation();
+      alert("Passwords do not match");
+      return;
+    }
+    // Remove password_confirm before sending (API doesn't expect it)
+    const confirmField = f.querySelector('[name="password_confirm"]');
+    if (confirmField) (confirmField as HTMLElement).removeAttribute("name");
+  }, true); // capture phase, before ui.ts handler
+</script>

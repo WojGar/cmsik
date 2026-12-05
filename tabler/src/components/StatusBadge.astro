@@ -1,0 +1,9 @@
+---
+interface Props {
+  status: string;
+}
+const { status } = Astro.props;
+const tone = status === "Published" ? "badge-ok" : status === "Draft" ? "badge-warn" : "badge-info";
+---
+
+<span class={`badge ${tone}`}>{status}</span>

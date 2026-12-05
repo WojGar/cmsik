@@ -1,0 +1,154 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Icon from "../components/Icon.astro";
+import StatusBadge from "../components/StatusBadge.astro";
+
+// Pobierz statystyki i ostatnie posty z API
+let stats: any = { posts: 0, published_posts: 0, drafts: 0, pages: 0, messages: 0, unread_messages: 0, subscribers: 0, media: 0 };
+let recentPosts: any[] = [];
+try {
+  const r1 = await fetch("http://localhost:3000/api/stats");
+  if (r1.ok) stats = await r1.json();
+} catch {}
+try {
+  const r2 = await fetch("http://localhost:3000/api/posts/list");
+  if (r2.ok) recentPosts = (await r2.json()).slice(0, 5);
+} catch {}
+
+const statCards = [
+  { label: "Posts", value: stats.posts, note: `${stats.published_posts} published, ${stats.drafts} drafts`, icon: "file", href: "/pages/blog" },
+  { label: "Pages", value: stats.pages, note: "Website sections", icon: "pages", href: "/pages" },
+  { label: "Messages", value: stats.messages, note: `${stats.unread_messages} unread`, icon: "mail", href: "/messages" },
+  { label: "Subscribers", value: stats.subscribers, note: "Newsletter emails", icon: "sparkles", href: "/subscribers" },
+];
+
+const quick = [
+  { title: "Write a post", note: "Create a blog article", icon: "file", href: "/pages/blog/new" },
+  { title: "Edit homepage", note: "Update hero section", icon: "home", href: "/pages/home" },
+  { title: "Manage menu", note: "Reorder navigation tabs", icon: "pages", href: "/menu" },
+  { title: "Settings", note: "Site name, color, social", icon: "settings", href: "/settings" },
+];
+---
+
+<AdminLayout title="Dashboard">
+  <PageHeader eyebrow="Overview" title="Dashboard" description="Here's what's happening with your website.">
+    <div slot="actions" class="flex gap-2">
+      <a href="/pages/blog/new" class="btn btn-primary px-4 py-2.5">
+        <Icon name="plus" class="size-3.5" /> Write a post
+      </a>
+    </div>
+  </PageHeader>
+
+  <!-- Statystyki -->
+  <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {statCards.map((s) => (
+      <a href={s.href} class="bg-panel border-line block min-h-[115px] rounded-xl border p-4 transition hover:border-[#3c7f85] lg:p-[18px]">
+        <div class="text-muted flex items-center justify-between text-xs">
+          <span>{s.label}</span>
+          <span class="text-accent-soft grid size-[30px] place-items-center rounded-lg bg-[#1c3446]"><Icon name={s.icon} class="size-4" /></span>
+        </div>
+        <div class="mt-2 text-[27px] leading-tight font-bold tracking-tight">{s.value}</div>
+        <div class="text-[11px] text-[#8293aa]">{s.note}</div>
+      </a>
+    ))}
+  </section>
+
+  <section class="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,.85fr)]">
+    <!-- Ostatnie posty -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Recent posts</div>
+          <div class="card-sub">Latest changes in your blog</div>
+        </div>
+        <a href="/pages/blog" class="text-accent-soft text-[11px] font-semibold hover:underline">Manage posts →</a>
+      </div>
+      <div class="px-5 py-1">
+        {recentPosts.length === 0 ? (
+          <p class="text-muted p-8 text-center text-[13px]">No posts yet. <a href="/pages/blog/new" class="text-accent-soft hover:underline">Write your first post →</a></p>
+        ) : (
+          recentPosts.map((p) => (
+            <a href={`/pages/blog/${p.id}`} class="border-line/75 flex items-center justify-between gap-3.5 border-b py-3.5 transition last:border-0 hover:opacity-90">
+              <div class="flex min-w-0 items-center gap-3">
+                <div class="grid size-8 shrink-0 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name="file" class="size-4" /></div>
+                <div>
+                  <div class="text-xs font-semibold truncate">{p.title}</div>
+                  <div class="text-muted mt-0.5 text-[10px]">{p.author} · {p.published_at?.slice(0, 10) ?? "—"}</div>
+                </div>
+              </div>
+              <StatusBadge status={p.is_published ? "Published" : "Draft"} />
+            </a>
+          ))
+        )}
+      </div>
+    </div>
+
+    <div class="grid content-start gap-4">
+      <!-- Quick actions -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Quick actions</div>
+            <div class="card-sub">Jump straight into content</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 p-4">
+          {quick.map((q) => (
+            <a href={q.href} class="bg-panel2 border-line flex min-h-[62px] items-center gap-2.5 rounded-lg border p-3 transition hover:border-[#3c7f85] hover:bg-[#192b40]">
+              <span class="text-accent-soft grid size-[29px] shrink-0 place-items-center rounded-md bg-[#1c3947]"><Icon name={q.icon} class="size-4" /></span>
+              <span>
+                <strong class="block text-[11px]">{q.title}</strong>
+                <small class="text-muted mt-0.5 block text-[10px]">{q.note}</small>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Skróty do nowych sekcji -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Content</div>
+            <div class="card-sub">Menu, messages, subscribers</div>
+          </div>
+        </div>
+        <div class="px-5 py-2">
+          <a href="/menu" class="border-line/75 flex items-center justify-between gap-3.5 border-b py-3 hover:opacity-90">
+            <div class="flex items-center gap-3">
+              <div class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name="pages" class="size-4" /></div>
+              <div>
+                <div class="text-xs font-semibold">Menu</div>
+                <div class="text-muted mt-0.5 text-[10px]">Tabs and order</div>
+              </div>
+            </div>
+          </a>
+          <a href="/messages" class="border-line/75 flex items-center justify-between gap-3.5 border-b py-3 hover:opacity-90">
+            <div class="flex items-center gap-3">
+              <div class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name="mail" class="size-4" /></div>
+              <div>
+                <div class="text-xs font-semibold">Messages</div>
+                <div class="text-muted mt-0.5 text-[10px]">{stats.unread_messages} unread</div>
+              </div>
+            </div>
+          </a>
+          <a href="/subscribers" class="flex items-center justify-between gap-3.5 py-3 hover:opacity-90">
+            <div class="flex items-center gap-3">
+              <div class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name="sparkles" class="size-4" /></div>
+              <div>
+                <div class="text-xs font-semibold">Subscribers</div>
+                <div class="text-muted mt-0.5 text-[10px]">{stats.subscribers} emails</div>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="border-accent/20 bg-accent/5 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3.5 text-[11px] text-[#9eb6c5]">
+    <Icon name="sparkles" class="text-accent-soft size-4 shrink-0" />
+    <span><strong class="text-[#c4d7e2]">Phase 2 demo.</strong> Posts, menu, messages, subscribers are now wired to the backend. Other editors still in demo mode.</span>
+  </div>
+</AdminLayout>

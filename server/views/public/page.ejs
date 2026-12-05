@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title><%= page.title %> | <%= settings.site_name %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="/assets/images/favicon.png" type="image/png">
+    <link rel="stylesheet" href="/assets/css/bootstrap.4.5.2.min.css">
+    <link rel="stylesheet" href="/assets/css/LineIcons.2.0.css">
+    <link rel="stylesheet" href="/assets/css/default.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/pages.css">
+    <style>
+      :root { --cmsik-accent: <%= settings.accent_color || '#36c6c0' %>; }
+      .main-btn { background-color: var(--cmsik-accent); border-color: var(--cmsik-accent); }
+      .main-btn:hover { background-color: var(--cmsik-accent); filter: brightness(0.92); }
+      a:hover, .more { color: var(--cmsik-accent); }
+      .navbar-nav .nav-item.active a { color: var(--cmsik-accent); }
+      .back-to-top { background-color: var(--cmsik-accent); }
+      .modular-section { padding: 80px 0; }
+      .modular-section.bg-light { background: #f8f9fa; }
+      .modular-section .section-image img { width: 100%; border-radius: 8px; }
+      .modular-section .counter-row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-top: 30px; }
+      .modular-section .counter-card { text-align: center; min-width: 120px; }
+      .modular-section .counter-card h3 { font-size: 2.5rem; font-weight: 700; color: var(--cmsik-accent); }
+      .modular-section .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-top: 30px; }
+      .modular-section .service-card { text-align: center; padding: 20px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+      .modular-section .service-card .icon { font-size: 2rem; color: var(--cmsik-accent); margin-bottom: 12px; }
+      .modular-section .package-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 30px; }
+      .modular-section .package-card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+      .modular-section .package-card img { width: 100%; height: 200px; object-fit: cover; }
+      .modular-section .package-card .body { padding: 20px; }
+      .modular-section .package-card .price { font-size: 1.5rem; font-weight: 700; color: var(--cmsik-accent); margin: 12px 0; }
+      .modular-section .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 30px; }
+      .modular-section .gallery-grid img { width: 100%; border-radius: 8px; }
+    </style>
+</head>
+<body class="inner_page">
+    <section class="header_area">
+        <div class="header_navbar">
+            <div class="container">
+                <nav class="navbar navbar-expand-lg">
+                    <a class="navbar-brand" href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a>
+                    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#siteNav"><span class="toggler-icon"></span><span class="toggler-icon"></span><span class="toggler-icon"></span></button>
+                    <div class="collapse navbar-collapse sub-menu-bar" id="siteNav">
+                        <ul class="navbar-nav ml-auto">
+                            <% menu.header.forEach(function(item){ %>
+                            <li class="nav-item <%= item.is_active ? 'active' : '' %>"><a href="<%= item.target_url %>"><%= item.label %></a></li>
+                            <% }) %>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </div>
+        <div class="page_banner"><div class="container"><h1><%= page.title %></h1><p><a href="/">Home</a> <span class="mx-2">/</span> <%= page.title %></p></div></div>
+    </section>
+
+    <% sections.forEach(function(s, i){ %>
+    <section class="modular-section <%= i % 2 === 1 ? 'bg-light' : '' %>">
+        <div class="container">
+            <% if (s.layout === 'full') { %>
+                <!-- Full width section -->
+                <div class="text-center">
+                    <% if (s.heading) { %>
+                    <div class="section_title"><h3 class="title"><%= s.heading %> <% if (s.highlighted_word) { %><span><%= s.highlighted_word %></span><% } %></h3></div>
+                    <% } %>
+                    <% if (s.text) { %><p class="mt-3"><%- s.text %></p><% } %>
+                </div>
+
+                <% if (s.image && s.components.length === 0) { %>
+                <div class="text-center mt-4"><img src="<%= s.image %>" alt="<%= s.heading %>" style="max-width: 100%; border-radius: 8px;"></div>
+                <% } %>
+
+                <% if (s.button_text) { %>
+                <div class="text-center mt-4"><a class="main-btn" href="<%= s.button_url %>"><%= s.button_text %></a></div>
+                <% } %>
+            <% } else { %>
+                <!-- Image left/right section -->
+                <div class="row align-items-center">
+                    <div class="col-lg-6 section-image">
+                        <% if (s.image) { %><img src="<%= s.image %>" alt="<%= s.heading %>"><% } %>
+                    </div>
+                    <div class="col-lg-6">
+                        <% if (s.heading) { %>
+                        <div class="section_title"><h3 class="title"><%= s.heading %> <% if (s.highlighted_word) { %><span><%= s.highlighted_word %></span><% } %></h3></div>
+                        <% } %>
+                        <% if (s.text) { %><p><%- s.text %></p><% } %>
+                        <% if (s.button_text) { %><a class="main-btn mt-3" href="<%= s.button_url %>"><%= s.button_text %></a><% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- Components: counters -->
+            <% var counters = s.components.filter(function(c){ return c.category === 'counter'; }); %>
+            <% if (counters.length > 0) { %>
+            <div class="counter-row">
+                <% counters.forEach(function(c){ %>
+                <div class="counter-card"><h3><%= c.value %></h3><p><%= c.label %></p></div>
+                <% }) %>
+            </div>
+            <% } %>
+
+            <!-- Components: services -->
+            <% var services = s.components.filter(function(c){ return c.category === 'service'; }); %>
+            <% if (services.length > 0) { %>
+            <div class="service-grid">
+                <% services.forEach(function(c){ %>
+                <div class="service-card">
+                    <% if (c.icon) { %><div class="icon"><i class="lni <%= c.icon %>"></i></div><% } %>
+                    <h4><%= c.title %></h4>
+                    <p><%= c.text %></p>
+                </div>
+                <% }) %>
+            </div>
+            <% } %>
+
+            <!-- Components: packages -->
+            <% var packages = s.components.filter(function(c){ return c.category === 'package'; }); %>
+            <% if (packages.length > 0) { %>
+            <div class="package-grid">
+                <% packages.forEach(function(c){ %>
+                <div class="package-card">
+                    <% if (c.image) { %><img src="<%= c.image %>" alt="<%= c.title %>"><% } %>
+                    <div class="body">
+                        <% if (c.duration_days) { %><div class="text-muted small"><%= c.duration_days %> days</div><% } %>
+                        <h4><%= c.title %></h4>
+                        <p><%= c.text %></p>
+                        <% if (c.price) { %><div class="price">From <%= c.price %></div><% } %>
+                        <% if (c.link_url) { %><a class="main-btn" href="<%= c.link_url %>">View details</a><% } %>
+                    </div>
+                </div>
+                <% }) %>
+            </div>
+            <% } %>
+
+            <!-- Components: gallery items -->
+            <% var galleryItems = s.components.filter(function(c){ return c.category === 'gallery_item'; }); %>
+            <% if (galleryItems.length > 0) { %>
+            <div class="gallery-grid">
+                <% galleryItems.forEach(function(c){ %>
+                <div>
+                    <% if (c.image) { %><img src="<%= c.image %>" alt="<%= c.title %>"><% } %>
+                    <% if (c.title) { %><p class="text-center mt-2 text-muted small"><%= c.title %></p><% } %>
+                </div>
+                <% }) %>
+            </div>
+            <% } %>
+        </div>
+    </section>
+    <% }) %>
+
+    <section class="footer_area">
+        <div class="footer_widget pt-80 pb-80">
+            <div class="container text-center">
+                <a href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a>
+            </div>
+        </div>
+    </section>
+    <script src="/assets/js/vendor/jquery-1.12.4.min.js"></script>
+    <script src="/assets/js/popper.min.js"></script>
+    <script src="/assets/js/bootstrap.4.5.2.min.js"></script>
+    <script src="/assets/js/main.js"></script>
+</body>
+</html>

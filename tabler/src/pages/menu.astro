@@ -1,0 +1,222 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import Field from "../components/Field.astro";
+import Toggle from "../components/Toggle.astro";
+import Icon from "../components/Icon.astro";
+
+// Pobierz wszystkie menu items z API
+let allItems: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/menu/all");
+  if (r.ok) allItems = await r.json();
+} catch {}
+
+const header = allItems.filter((i) => i.menu === "header").sort((a, b) => a.position - b.position);
+const footer = allItems.filter((i) => i.menu === "footer").sort((a, b) => a.position - b.position);
+---
+
+<AdminLayout title="Menu" crumbs={[{ label: "Menu" }]}>
+  <PageHeader eyebrow="Content" title="Navigation menu" description="Reorder tabs by drag&drop, hide/show, edit labels. Changes appear on the public site immediately.">
+    <a slot="actions" href="/" class="btn"><Icon name="dashboard" class="size-3.5" /> Dashboard</a>
+  </PageHeader>
+
+  <div class="grid gap-5 xl:grid-cols-2">
+    <!-- HEADER MENU -->
+    <Card title="Header menu" subtitle="Tabs in the top navigation bar" body={false}>
+      <div class="p-4">
+        <div id="header-list" class="grid gap-2" data-menu="header">
+          {header.map((item) => (
+            <div
+              class="border-line bg-panel2 flex items-center gap-3 rounded-lg border p-3 cursor-grab"
+              draggable="true"
+              data-id={item.id}
+              data-menu="header"
+            >
+              <Icon name="menu" class="text-dim size-4 cursor-grab" />
+              <input type="text" value={item.label} class="input min-w-0 flex-1" data-field="label" data-id={item.id} />
+              <input type="text" value={item.target_url} class="input w-[140px]" placeholder="/url or #anchor" data-field="target_url" data-id={item.id} />
+              <label class="flex items-center gap-2 text-xs text-muted cursor-pointer">
+                <input type="checkbox" checked={item.is_visible} class="accent-[#36c6c0] size-4" data-field="is_visible" data-id={item.id} />
+                Visible
+              </label>
+              <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete-menu" data-id={item.id} data-confirm={`menu item "${item.label}"`}>
+                <Icon name="trash" class="size-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button type="button" class="btn mt-3" data-action="add-menu" data-menu="header">
+          <Icon name="plus" class="size-3.5" /> Add tab
+        </button>
+      </div>
+    </Card>
+
+    <!-- FOOTER MENU -->
+    <Card title="Footer menu" subtitle="Quick links in the footer" body={false}>
+      <div class="p-4">
+        <div id="footer-list" class="grid gap-2" data-menu="footer">
+          {footer.map((item) => (
+            <div
+              class="border-line bg-panel2 flex items-center gap-3 rounded-lg border p-3 cursor-grab"
+              draggable="true"
+              data-id={item.id}
+              data-menu="footer"
+            >
+              <Icon name="menu" class="text-dim size-4 cursor-grab" />
+              <input type="text" value={item.label} class="input min-w-0 flex-1" data-field="label" data-id={item.id} />
+              <input type="text" value={item.target_url} class="input w-[140px]" placeholder="/url" data-field="target_url" data-id={item.id} />
+              <label class="flex items-center gap-2 text-xs text-muted cursor-pointer">
+                <input type="checkbox" checked={item.is_visible} class="accent-[#36c6c0] size-4" data-field="is_visible" data-id={item.id} />
+                Visible
+              </label>
+              <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete-menu" data-id={item.id} data-confirm={`menu item "${item.label}"`}>
+                <Icon name="trash" class="size-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button type="button" class="btn mt-3" data-action="add-menu" data-menu="footer">
+          <Icon name="plus" class="size-3.5" /> Add link
+        </button>
+      </div>
+    </Card>
+  </div>
+
+  <div class="border-accent/20 bg-accent/5 mt-4 rounded-lg border px-4 py-3 text-[11px] text-[#9eb6c5]">
+    <Icon name="sparkles" class="text-accent-soft size-4 inline mr-2" />
+    Changes are saved automatically when you edit a field or toggle visibility. Drag rows to reorder; the new order is saved on drop.
+  </div>
+</AdminLayout>
+
+<script>
+  // --- Drag & drop reorder ---
+  let dragSrc: HTMLElement | null = null;
+
+  function setupDragList(list: HTMLElement) {
+    list.addEventListener("dragstart", (e) => {
+      const target = (e.target as HTMLElement).closest("[data-id]") as HTMLElement;
+      if (!target) return;
+      dragSrc = target;
+      target.style.opacity = "0.4";
+    });
+    list.addEventListener("dragend", (e) => {
+      const target = (e.target as HTMLElement).closest("[data-id]") as HTMLElement;
+      if (target) target.style.opacity = "1";
+      dragSrc = null;
+    });
+    list.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      const target = (e.target as HTMLElement).closest("[data-id]") as HTMLElement;
+      if (!target || !dragSrc || target === dragSrc) return;
+      // Zamień miejscami w DOM
+      const rect = target.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      if (after) target.after(dragSrc);
+      else target.before(dragSrc);
+    });
+    list.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      const menu = list.dataset.menu;
+      const ids = Array.from(list.querySelectorAll("[data-id]")).map((el) => Number((el as HTMLElement).dataset.id));
+      try {
+        await fetch("/api/menu/reorder", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ menu, ids }),
+          credentials: "include",
+        });
+        // Toast
+        const box = document.getElementById("toasts");
+        if (box) {
+          const t = document.createElement("div");
+          t.className = "pointer-events-auto flex items-center gap-2.5 rounded-lg border border-line2 bg-[#172338] px-4 py-3 text-xs font-medium text-ink shadow-xl shadow-black/40";
+          t.innerHTML = '<span class="size-1.5 rounded-full bg-ok"></span><span>Menu reordered</span>';
+          box.appendChild(t);
+          setTimeout(() => t.remove(), 3000);
+        }
+      } catch (err) {
+        alert("Reorder failed: " + err.message);
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-menu]").forEach((list) => {
+    if (list instanceof HTMLElement) setupDragList(list);
+  });
+
+  // --- Auto-save on input/change ---
+  let saveTimer: ReturnType<typeof debounce> | null = null;
+  function debounce(fn: () => void, ms: number) {
+    let t: ReturnType<typeof setTimeout>;
+    return () => { clearTimeout(t); t = setTimeout(fn, ms); };
+  }
+
+  document.addEventListener("input", (e) => {
+    const inp = e.target as HTMLElement;
+    if (!inp.matches("[data-field]")) return;
+    if (saveTimer) saveTimer();
+    saveTimer = debounce(() => saveField(inp), 600);
+    saveTimer();
+  });
+
+  document.addEventListener("change", (e) => {
+    const inp = e.target as HTMLElement;
+    if (!inp.matches("[data-field]")) return;
+    saveField(inp);
+  });
+
+  async function saveField(inp: HTMLElement) {
+    const id = inp.dataset.id;
+    const field = inp.dataset.field;
+    if (!id || !field) return;
+    const value = inp instanceof HTMLInputElement ? (inp.type === "checkbox" ? inp.checked : inp.value) : "";
+    try {
+      await fetch(`/api/menu/items/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: value }),
+        credentials: "include",
+      });
+    } catch (err) {
+      // ignore for demo
+    }
+  }
+
+  // --- Add menu item ---
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action='add-menu']") as HTMLElement;
+    if (!btn) return;
+    const menu = btn.dataset.menu;
+    try {
+      const r = await fetch("/api/menu/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ menu, label: "New tab", target_url: "/" }),
+        credentials: "include",
+      });
+      if (r.ok) location.reload();
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+  });
+
+  // --- Delete menu item ---
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action='delete-menu']") as HTMLElement;
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const okBtn = document.querySelector("[data-confirm-ok]");
+    if (okBtn) {
+      okBtn.addEventListener("click", async () => {
+        try {
+          await fetch(`/api/menu/items/${id}`, { method: "DELETE", credentials: "include" });
+          location.reload();
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      }, { once: true });
+    }
+  });
+</script>

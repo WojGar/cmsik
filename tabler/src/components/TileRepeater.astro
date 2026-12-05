@@ -1,0 +1,294 @@
+---
+import Icon from "./Icon.astro";
+import Field from "./Field.astro";
+
+interface Tile {
+  id: number;
+  title?: string;
+  text?: string;
+  icon?: string;
+  image?: string;
+  value?: string;
+  label?: string;
+  link_url?: string;
+  price?: string;
+  duration_days?: number | string;
+  position: number;
+  is_visible: boolean;
+}
+interface FieldDef {
+  name: string;
+  label: string;
+  type?: "text" | "textarea" | "select" | "image";
+  options?: string[];
+  placeholder?: string;
+}
+interface Props {
+  sectionId: number;
+  categoryId: number;
+  categoryName: string;
+  tiles: Tile[];
+  fields: FieldDef[];
+  addLabel?: string;
+}
+const { sectionId, categoryId, categoryName, tiles = [], fields = [], addLabel = "Add tile" } = Astro.props;
+const limit = 16;
+const remaining = limit - tiles.length;
+---
+
+<div
+  class="tile-repeater"
+  data-tile-repeater
+  data-section-id={sectionId}
+  data-category-id={categoryId}
+  data-category-name={categoryName}
+  data-limit={limit}
+>
+  <div class="mb-3 flex items-center justify-between">
+    <div class="text-muted text-xs">
+      {tiles.length} / {limit} tiles · positions auto-renumber every 10
+    </div>
+    {remaining > 0 ? (
+      <button type="button" class="btn btn-sm" data-tile-add>
+        <Icon name="plus" class="size-3.5" /> {addLabel}
+      </button>
+    ) : (
+      <span class="text-warn text-xs">Limit reached</span>
+    )}
+  </div>
+
+  <div class="grid gap-2" data-tile-list>
+    {tiles.map((tile, i) => (
+      <div
+        class="border-line bg-panel2 rounded-lg border p-3"
+        data-tile-item
+        data-tile-id={tile.id}
+        data-tile-position={tile.position}
+        draggable="true"
+      >
+        <div class="flex items-center gap-2 mb-2">
+          <button type="button" class="icon-btn" data-tile-up title="Move up (PgUp)">
+            <Icon name="chevron" class="size-3.5 rotate-180" />
+          </button>
+          <button type="button" class="icon-btn" data-tile-down title="Move down (PgDn)">
+            <Icon name="chevron" class="size-3.5" />
+          </button>
+          <input
+            type="number"
+            class="input w-[70px] text-center"
+            value={tile.position}
+            data-tile-position-input
+            data-tile-id={tile.id}
+            title="Position (auto-renumbered × 10)"
+          />
+          <span class="text-muted text-[11px]">#{i + 1}</span>
+          <label class="ml-auto flex items-center gap-1.5 text-xs text-muted cursor-pointer">
+            <input
+              type="checkbox"
+              checked={tile.is_visible}
+              class="accent-[#36c6c0] size-3.5"
+              data-tile-visible
+              data-tile-id={tile.id}
+            />
+            Visible
+          </label>
+          <button type="button" class="icon-btn hover:!text-danger" data-tile-delete data-tile-id={tile.id} data-confirm={`tile "${tile.title || tile.label || `#${tile.id}`}"`}>
+            <Icon name="trash" class="size-3.5" />
+          </button>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {fields.map((f) => (
+            <div class={f.type === "textarea" ? "sm:col-span-2" : ""}>
+              {f.type === "select" ? (
+                <label class="block">
+                  <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
+                  <select class="input mt-0.5" data-tile-field={f.name} data-tile-id={tile.id}>
+                    {f.options?.map((opt) => (
+                      <option value={opt} selected={opt === (tile[f.name] ?? "")}>{opt}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : f.type === "textarea" ? (
+                <label class="block">
+                  <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
+                  <textarea class="input mt-0.5 resize-y" rows={2} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id}>{tile[f.name] ?? ""}</textarea>
+                </label>
+              ) : (
+                <label class="block">
+                  <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
+                  <input type="text" class="input mt-0.5" value={tile[f.name] ?? ""} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id} />
+                </label>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+    {tiles.length === 0 && (
+      <p class="text-muted text-center py-6 text-sm" data-tile-empty>
+        No tiles yet. Click "{addLabel}" to add one.
+      </p>
+    )}
+  </div>
+</div>
+
+<script>
+  // TileRepeater client-side logic
+  function setupTileRepeater(root: HTMLElement) {
+    const sectionId = root.dataset.sectionId;
+    const categoryId = root.dataset.categoryId;
+    const list = root.querySelector("[data-tile-list]") as HTMLElement;
+
+    // --- Save field on blur (debounced) ---
+    let saveTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+    root.addEventListener("input", (e) => {
+      const inp = e.target as HTMLElement;
+      if (!inp.matches("[data-tile-field]")) return;
+      const id = inp.dataset.tileId;
+      const field = inp.dataset.tileField;
+      if (!id || !field) return;
+      clearTimeout(saveTimers[id]);
+      saveTimers[id] = setTimeout(() => saveField(id, field, getValue(inp)), 600);
+    });
+
+    // Save position on change
+    root.addEventListener("change", (e) => {
+      const inp = e.target as HTMLElement;
+      if (inp.matches("[data-tile-position-input]")) {
+        const id = inp.dataset.tileId;
+        const pos = Number(inp.value);
+        if (id) saveField(id, "position", pos);
+      }
+      if (inp.matches("[data-tile-visible]")) {
+        const id = inp.dataset.tileId;
+        if (id) saveField(id, "is_visible", inp.checked);
+      }
+    });
+
+    function getValue(el: HTMLElement): string | boolean {
+      if (el instanceof HTMLInputElement) {
+        if (el.type === "checkbox") return el.checked;
+        if (el.type === "number") return Number(el.value);
+        return el.value;
+      }
+      if (el instanceof HTMLSelectElement) return el.value;
+      if (el instanceof HTMLTextAreaElement) return el.value;
+      return "";
+    }
+
+    async function saveField(id: string, field: string, value: unknown) {
+      try {
+        await fetch(`/api/components/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ [field]: value }),
+          credentials: "include",
+        });
+      } catch {}
+    }
+
+    // --- Move up/down ---
+    root.addEventListener("click", (e) => {
+      const up = (e.target as HTMLElement).closest("[data-tile-up]") as HTMLElement;
+      const down = (e.target as HTMLElement).closest("[data-tile-down]") as HTMLElement;
+      if (up) moveTile(up.closest("[data-tile-item]") as HTMLElement, -1);
+      if (down) moveTile(down.closest("[data-tile-item]") as HTMLElement, 1);
+    });
+
+    function moveTile(item: HTMLElement, dir: -1 | 1) {
+      const items = Array.from(list.querySelectorAll("[data-tile-item]")) as HTMLElement[];
+      const idx = items.indexOf(item);
+      const target = items[idx + dir];
+      if (!target) return;
+      if (dir === -1) list.insertBefore(item, target);
+      else list.insertBefore(target, item);
+      reorder();
+    }
+
+    // --- Drag & drop ---
+    let dragSrc: HTMLElement | null = null;
+    list.addEventListener("dragstart", (e) => {
+      const item = (e.target as HTMLElement).closest("[data-tile-item]") as HTMLElement;
+      if (!item) return;
+      dragSrc = item;
+      item.style.opacity = "0.4";
+    });
+    list.addEventListener("dragend", () => {
+      if (dragSrc) dragSrc.style.opacity = "1";
+      dragSrc = null;
+    });
+    list.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      const target = (e.target as HTMLElement).closest("[data-tile-item]") as HTMLElement;
+      if (!target || !dragSrc || target === dragSrc) return;
+      const rect = target.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      if (after) target.after(dragSrc);
+      else target.before(dragSrc);
+    });
+    list.addEventListener("drop", (e) => {
+      e.preventDefault();
+      reorder();
+    });
+
+    async function reorder() {
+      const items = Array.from(list.querySelectorAll("[data-tile-item]")) as HTMLElement[];
+      const ids = items.map((el) => Number(el.dataset.tileId));
+      // Update displayed positions
+      items.forEach((el, i) => {
+        const posInput = el.querySelector("[data-tile-position-input]") as HTMLInputElement;
+        if (posInput) posInput.value = String((i + 1) * 10);
+        const num = el.querySelector(".text-muted.text-\\[11px\\]");
+        if (num) num.textContent = `#${i + 1}`;
+      });
+      try {
+        await fetch("/api/components/reorder", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ section_id: Number(sectionId), category_id: Number(categoryId), ids }),
+          credentials: "include",
+        });
+      } catch {}
+    }
+
+    // --- Delete ---
+    root.addEventListener("click", (e) => {
+      const del = (e.target as HTMLElement).closest("[data-tile-delete]") as HTMLElement;
+      if (!del) return;
+      const id = del.dataset.tileId;
+      const okBtn = document.querySelector("[data-confirm-ok]");
+      if (okBtn) {
+        okBtn.addEventListener("click", async () => {
+          try {
+            await fetch(`/api/components/${id}`, { method: "DELETE", credentials: "include" });
+            location.reload();
+          } catch (err) { alert("Error: " + err.message); }
+        }, { once: true });
+      }
+    });
+
+    // --- Add ---
+    const addBtn = root.querySelector("[data-tile-add]");
+    addBtn?.addEventListener("click", async () => {
+      try {
+        const r = await fetch("/api/components", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ section_id: Number(sectionId), category_id: Number(categoryId) }),
+          credentials: "include",
+        });
+        if (r.ok) location.reload();
+      } catch (err) { alert("Error: " + err.message); }
+    });
+
+    // --- Keyboard PgUp/PgDn on focused tile ---
+    root.addEventListener("keydown", (e) => {
+      const item = (e.target as HTMLElement).closest("[data-tile-item]") as HTMLElement;
+      if (!item) return;
+      if (e.key === "PageUp") { e.preventDefault(); moveTile(item, -1); }
+      if (e.key === "PageDown") { e.preventDefault(); moveTile(item, 1); }
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-tile-repeater]").forEach(setupTileRepeater);
+</script>

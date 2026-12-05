@@ -1,0 +1,107 @@
+---
+import EditorShell from "../../../components/EditorShell.astro";
+import Card from "../../../components/Card.astro";
+import Field from "../../../components/Field.astro";
+import Toggle from "../../../components/Toggle.astro";
+import FilterBar from "../../../components/FilterBar.astro";
+import StatusBadge from "../../../components/StatusBadge.astro";
+import Icon from "../../../components/Icon.astro";
+
+// Pobierz posty + sekcję blog intro z API
+let posts: any[] = [];
+let blogSection: any = null;
+try {
+  const [pRes, sRes] = await Promise.all([
+    fetch("http://localhost:3000/api/posts/list"),
+    fetch("http://localhost:3000/api/section/4/full"),
+  ]);
+  if (pRes.ok) posts = await pRes.json();
+  if (sRes.ok) blogSection = await sRes.json();
+} catch {}
+---
+
+<EditorShell
+  title="Blog"
+  description="Articles, travel tips and the page that lists them."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Blog" }]}
+  status="Published"
+  updated={blogSection?.updated_at?.slice(0, 16).replace("T", " ") ?? "—"}
+  urlPrefix="traveland.com/blog"
+  publishLabel="Save"
+  api={blogSection ? `/api/section/${blogSection.id}` : undefined}
+  method="PUT"
+>
+  <Card title="Posts" subtitle={`${posts.length} posts`} body={false}>
+    <a slot="actions" href="/pages/blog/new" class="btn btn-primary btn-sm"><Icon name="plus" class="size-3.5" /> Write a post</a>
+    <div data-filter>
+      <FilterBar placeholder="Search posts…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th">Title</th>
+              <th class="th">Category</th>
+              <th class="th">Author</th>
+              <th class="th">Date</th>
+              <th class="th">Status</th>
+              <th class="th text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {posts.length === 0 ? (
+              <tr><td colspan="6" class="text-muted p-12 text-center text-[13px]">No posts yet. <a href="/pages/blog/new" class="text-accent-soft hover:underline">Write your first post →</a></td></tr>
+            ) : (
+              posts.map((p) => (
+                <tr data-row data-text={`${p.title} ${p.category ?? ""} ${p.author ?? ""}`.toLowerCase()} data-status={p.is_published ? "Published" : "Draft"} class="border-line/70 border-b last:border-0 hover:bg-white/[0.02]">
+                  <td class="td"><a href={`/pages/blog/${p.id}`} class="font-semibold hover:text-accent-soft">{p.title}</a></td>
+                  <td class="td text-muted">{p.category ?? "—"}</td>
+                  <td class="td text-muted">{p.author ?? "—"}</td>
+                  <td class="td text-muted">{p.published_at?.slice(0, 10) ?? "—"}</td>
+                  <td class="td"><StatusBadge status={p.is_published ? "Published" : "Draft"} /></td>
+                  <td class="td">
+                    <div class="flex justify-end gap-1">
+                      <a href={`/pages/blog/${p.id}`} class="icon-btn" title="Edit"><Icon name="pencil" class="size-4" /></a>
+                      <a href={`http://localhost:3000/post/${p.id}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete-post" data-id={p.id} data-confirm={p.title}><Icon name="trash" class="size-4" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No posts match your search.</p>
+    </div>
+  </Card>
+
+  <Card title="Blog page intro">
+    <Field label="Heading" name="heading" value={blogSection?.heading ?? ""} />
+    <Field label="Text" name="text" rows={2} value={blogSection?.text ?? ""} />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Display options">
+      <Field label="Layout" name="layout" value={blogSection?.layout ?? "full"} options={["full", "image_left"]} />
+    </Card>
+  </Fragment>
+</EditorShell>
+
+<script>
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action='delete-post']") as HTMLElement;
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const okBtn = document.querySelector("[data-confirm-ok]");
+    if (okBtn) {
+      okBtn.addEventListener("click", async () => {
+        try {
+          await fetch(`/api/posts/${id}`, { method: "DELETE", credentials: "include" });
+          location.reload();
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      }, { once: true });
+    }
+  });
+</script>

@@ -1,0 +1,89 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import Field from "../components/Field.astro";
+import Toggle from "../components/Toggle.astro";
+import ImageField from "../components/ImageField.astro";
+import Icon from "../components/Icon.astro";
+
+// Prefill z API (jeśli Express działa)
+let s: Record<string, string> = {};
+try {
+  const r = await fetch("http://localhost:3000/api/settings");
+  if (r.ok) s = await r.json();
+} catch {}
+---
+
+<AdminLayout title="Settings" crumbs={[{ label: "Settings" }]}>
+  <form data-demo="Settings saved" data-api="/api/settings" data-method="PUT" data-tabs>
+    <PageHeader eyebrow="Workspace" title="Settings" description="Site-wide options and your account.">
+      <button slot="actions" type="submit" class="btn btn-primary"><Icon name="check" class="size-3.5" /> Save changes</button>
+    </PageHeader>
+
+    <div role="tablist" class="border-line mb-5 flex gap-1 overflow-x-auto border-b">
+      {[["general", "General"], ["branding", "Branding"], ["account", "Account"]].map(([id, label], i) => (
+        <button
+          type="button"
+          role="tab"
+          data-tab={id}
+          data-active={i === 0 ? "true" : "false"}
+          class="text-muted hover:text-ink data-[active=true]:border-accent data-[active=true]:text-accent-soft -mb-px border-b-2 border-transparent px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap transition"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+
+    <div data-panel="general" class="grid max-w-3xl gap-5">
+      <Card title="Website">
+        <Field label="Site name" name="site_name" value={s.site_name || "Traveland"} />
+        <Field label="Tagline" name="tagline" value={s.tagline || "Handcrafted journeys across Europe"} />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field label="Default language" name="language" options={["English", "Polski", "Deutsch"]} />
+          <Field label="Time zone" name="timezone" options={["Europe/Warsaw", "Europe/London", "Europe/Berlin"]} />
+        </div>
+      </Card>
+      <Card title="Analytics & tracking">
+        <Field label="Google Analytics ID" name="ga" placeholder="G-XXXXXXXXXX" />
+        <Toggle label="Maintenance mode" name="maintenance" description="Visitors will see a ‘coming soon’ page" />
+      </Card>
+    </div>
+
+    <div data-panel="branding" hidden class="grid max-w-3xl gap-5">
+      <Card title="Logo & icons">
+        <ImageField label="Logo" name="logo" hint="SVG or PNG with transparent background" />
+        <ImageField label="Favicon" name="favicon" hint="Square, at least 64 × 64 px" />
+      </Card>
+      <Card title="Brand colour">
+        <label class="block">
+          <span class="label">Accent colour</span>
+          <span class="flex items-center gap-3">
+            <input type="color" name="accent_color" value={s.accent_color || "#36c6c0"} class="border-line h-10 w-14 cursor-pointer rounded-lg border bg-transparent p-1" />
+            <span class="hint">Used for buttons and links on your website</span>
+          </span>
+        </label>
+      </Card>
+    </div>
+
+    <div data-panel="account" hidden class="grid max-w-3xl gap-5">
+      <Card title="Profile">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field label="Full name" name="name" value="Administrator" />
+          <Field label="Email" name="email" type="email" value="admin@traveland.com" />
+        </div>
+      </Card>
+      <Card title="Change password">
+        <Field label="Current password" name="pw_current" type="password" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field label="New password" name="pw_new" type="password" />
+          <Field label="Repeat new password" name="pw_repeat" type="password" />
+        </div>
+      </Card>
+      <Card title="Notifications">
+        <Toggle label="Email me when a draft is waiting" name="n_draft" checked />
+        <Toggle label="Weekly activity summary" name="n_weekly" />
+      </Card>
+    </div>
+  </form>
+</AdminLayout>

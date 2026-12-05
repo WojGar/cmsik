@@ -1,0 +1,135 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import Icon from "../components/Icon.astro";
+import FilterBar from "../components/FilterBar.astro";
+
+// Pobierz wiadomości z API
+let messages: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/messages");
+  if (r.ok) messages = await r.json();
+} catch {}
+---
+
+<AdminLayout title="Messages" crumbs={[{ label: "Messages" }]}>
+  <PageHeader eyebrow="Content" title="Messages" description={`${messages.length} messages from the contact form. Click a row to expand.`}>
+    <a slot="actions" href="/" class="btn"><Icon name="dashboard" class="size-3.5" /> Dashboard</a>
+  </PageHeader>
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search messages…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th w-[40px]"></th>
+              <th class="th">From</th>
+              <th class="th">Trip</th>
+              <th class="th">Message</th>
+              <th class="th">Date</th>
+              <th class="th text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="messages-tbody">
+            {messages.length === 0 ? (
+              <tr><td colspan="6" class="text-muted p-12 text-center text-[13px]">No messages yet. Submit the contact form on the public site to see one here.</td></tr>
+            ) : (
+              messages.map((m) => (
+                <tr
+                  data-row
+                  data-text={`${m.name} ${m.email} ${m.message}`.toLowerCase()}
+                  data-status={m.is_read ? "Read" : "Unread"}
+                  data-id={m.id}
+                  data-email={m.email}
+                  data-name={m.name}
+                  class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02] cursor-pointer">
+                  <td class="td">
+                    <span class={`inline-block size-2 rounded-full ${m.is_read ? "bg-[#3a4a60]" : "bg-accent"}`} title={m.is_read ? "Read" : "Unread"}></span>
+                  </td>
+                  <td class="td">
+                    <div class="font-semibold">{m.name}</div>
+                    <div class="text-muted text-[11px]">{m.email}{m.phone ? ` · ${m.phone}` : ""}</div>
+                  </td>
+                  <td class="td text-muted">{m.trip || "—"}</td>
+                  <td class="td max-w-md">
+                    <div class="truncate">{m.message}</div>
+                  </td>
+                  <td class="td text-muted whitespace-nowrap">{m.created_at?.slice(0, 16).replace("T", " ")}</td>
+                  <td class="td">
+                    <div class="flex justify-end gap-1">
+                      <button type="button" class="icon-btn" title="Reply (mailto)" data-action="reply"><Icon name="mail" class="size-4" /></button>
+                      <button type="button" class="icon-btn" title="Mark as read" data-action="toggle-read"><Icon name="check" class="size-4" /></button>
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete" data-confirm={`message from ${m.name}`}><Icon name="trash" class="size-4" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No messages match your search.</p>
+    </div>
+  </Card>
+</AdminLayout>
+
+<script>
+  // Akcje na wiadomościach: reply, toggle-read, delete
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const row = btn.closest("tr");
+    if (!row) return;
+    const id = row.dataset.id;
+    const action = btn.dataset.action;
+
+    if (action === "reply") {
+      const name = row.dataset.name || "";
+      const email = row.dataset.email || "";
+      const subject = encodeURIComponent(`Re: your message to Traveland`);
+      const body = encodeURIComponent(`Hello ${name},\n\nThank you for contacting us.\n\n`);
+      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+      return;
+    }
+
+    if (action === "toggle-read") {
+      const isRead = row.dataset.status === "Read";
+      try {
+        await fetch(`/api/messages/${id}/read`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_read: !isRead }),
+          credentials: "include",
+        });
+        location.reload();
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+      return;
+    }
+
+    if (action === "delete") {
+      // Modal potwierdzenia obsłużony przez ui.ts (data-confirm)
+      // Po potwierdzeniu uruchom to:
+      const origOk = document.querySelector("[data-confirm-ok]");
+      // Tymczasowo podmień handler
+      const handleConfirm = async () => {
+        try {
+          await fetch(`/api/messages/${id}`, { method: "DELETE", credentials: "include" });
+          location.reload();
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      };
+      // Nasłuchuj na potwierdzenie (jednorazowo)
+      const okBtn = document.querySelector("[data-confirm-ok]");
+      if (okBtn) {
+        okBtn.addEventListener("click", handleConfirm, { once: true });
+      }
+      return;
+    }
+  });
+</script>

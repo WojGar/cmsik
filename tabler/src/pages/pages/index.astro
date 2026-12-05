@@ -1,0 +1,88 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import Card from "../../components/Card.astro";
+import FilterBar from "../../components/FilterBar.astro";
+import StatusBadge from "../../components/StatusBadge.astro";
+import Icon from "../../components/Icon.astro";
+
+// System pages (zawsze istnieją w bazie)
+const systemPages = [
+  { name: "Home", slug: "home", icon: "home" },
+  { name: "About", slug: "about", icon: "info" },
+  { name: "Services", slug: "services", icon: "sparkles" },
+  { name: "Packages", slug: "packages", icon: "plane" },
+  { name: "Gallery", slug: "gallery", icon: "image" },
+  { name: "Blog", slug: "blog", icon: "file" },
+  { name: "Contact", slug: "contact", icon: "mail" },
+];
+
+// Pobierz statyczne strony z API
+let staticPages: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/static-pages");
+  if (r.ok) staticPages = await r.json();
+} catch {}
+
+const allPages = [
+  ...systemPages.map((p) => ({ ...p, status: "Published", is_system: true, updated: "—" })),
+  ...staticPages.map((p) => ({ name: p.title, slug: p.slug, icon: "file", status: p.is_published ? "Published" : "Draft", is_system: false, updated: p.updated_at?.slice(0, 10) ?? "—", id: p.id })),
+];
+---
+
+<AdminLayout title="Pages" crumbs={[{ label: "Pages" }]}>
+  <PageHeader eyebrow="Content" title="Pages" description="All sections of your website in one place.">
+    <a slot="actions" href="/static-pages/new" class="btn btn-primary"><Icon name="plus" class="size-3.5" /> Add page</a>
+  </PageHeader>
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search pages…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th">Page</th>
+              <th class="th">URL</th>
+              <th class="th">Type</th>
+              <th class="th">Status</th>
+              <th class="th">Last updated</th>
+              <th class="th text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {allPages.map((p) => (
+              <tr data-row data-text={p.name.toLowerCase()} data-status={p.status} class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02]">
+                <td class="td">
+                  <a href={p.is_system ? (p.slug === "home" || p.slug === "blog" ? `/pages/${p.slug}` : `/pages/edit/${p.slug}`) : `/static-pages/${p.id}`} class="flex items-center gap-3 font-semibold hover:text-accent-soft">
+                    <span class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name={p.icon} class="size-4" /></span>
+                    {p.name}
+                  </a>
+                </td>
+                <td class="td text-muted">
+                  {p.slug === "home" ? "/" : p.is_system ? `/${p.slug}.html` : `/page/${p.slug}`}
+                </td>
+                <td class="td text-muted">
+                  {p.is_system ? "System" : "Custom"}
+                </td>
+                <td class="td"><StatusBadge status={p.status} /></td>
+                <td class="td text-muted">{p.updated}</td>
+                <td class="td">
+                  <div class="flex justify-end gap-1">
+                    <a href={p.is_system ? (p.slug === "home" || p.slug === "blog" ? `/pages/${p.slug}` : `/pages/edit/${p.slug}`) : `/static-pages/${p.id}`} class="icon-btn" title="Edit"><Icon name="pencil" class="size-4" /></a>
+                    {p.is_system ? (
+                      <a href={`http://localhost:3000${p.slug === "home" ? "/" : `/${p.slug}.html`}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>
+                    ) : (
+                      <a href={`http://localhost:3000/page/${p.slug}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No pages match your search.</p>
+    </div>
+  </Card>
+</AdminLayout>

@@ -1,0 +1,71 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import RichText from "../../components/RichText.astro";
+import ImageField from "../../components/ImageField.astro";
+import TileRepeater from "../../components/TileRepeater.astro";
+
+// Pobierz sekcję About (id=2, na home — współdzielony rekord z landing page About)
+let about: any = null;
+let counters: any[] = [];
+let categories: any[] = [];
+try {
+  const [sRes, cRes] = await Promise.all([
+    fetch("http://localhost:3000/api/section/2/full"),
+    fetch("http://localhost:3000/api/component-categories"),
+  ]);
+  if (sRes.ok) about = await sRes.json();
+  if (cRes.ok) categories = await cRes.json();
+} catch {}
+
+if (about) {
+  counters = about.components.filter((c: any) => c.category === "counter");
+}
+const counterCatId = categories.find((c: any) => c.name === "counter")?.id ?? 1;
+---
+
+<EditorShell
+  title="About"
+  description="Your company story and numbers. This section is shared between the homepage and the About landing page."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "About" }]}
+  status="Published"
+  updated={about?.updated_at?.slice(0, 16).replace("T", " ") ?? "—"}
+  urlPrefix="traveland.com/about"
+  publishLabel="Save"
+  api={about ? `/api/section/${about.id}` : undefined}
+  method="PUT"
+>
+  <Card title="Section content">
+    <Field label="Heading" name="heading" value={about?.heading ?? ""} hint="The main title text (without the highlighted word)" />
+    <Field label="Highlighted word" name="highlighted_word" value={about?.highlighted_word ?? ""} hint="Must be a substring of the heading — shown in accent color" />
+    <Field label="Text" name="text" rows={4} value={about?.text ?? ""} />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Button text" name="button_text" value={about?.button_text ?? ""} />
+      <Field label="Button link" name="button_url" value={about?.button_url ?? ""} />
+    </div>
+    <Field label="Image URL" name="image" value={about?.image ?? ""} hint="Background image for the About section" />
+  </Card>
+
+  <Card title="Counters" subtitle="The numbers shown below the About text">
+    {about && (
+      <TileRepeater
+        sectionId={about.id}
+        categoryId={counterCatId}
+        categoryName="counter"
+        tiles={counters}
+        fields={[
+          { name: "value", label: "Value", placeholder: "534" },
+          { name: "label", label: "Label", placeholder: "Trips Done" },
+        ]}
+        addLabel="Add counter"
+      />
+    )}
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Display options">
+      <Field label="Layout" name="layout" value={about?.layout ?? "image_left"} options={["image_left", "full"]} />
+    </Card>
+  </Fragment>
+</EditorShell>

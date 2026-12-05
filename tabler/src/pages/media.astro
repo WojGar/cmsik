@@ -1,0 +1,218 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import FilterBar from "../components/FilterBar.astro";
+import Icon from "../components/Icon.astro";
+
+// Pobierz media z API
+let media: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/media");
+  if (r.ok) media = await r.json();
+} catch {}
+---
+
+<AdminLayout title="Media Library" crumbs={[{ label: "Media Library" }]}>
+  <PageHeader eyebrow="Content" title="Media Library" description={`${media.length} files · images and documents used across your website`}>
+    <label slot="actions" class="btn btn-primary cursor-pointer">
+      <Icon name="upload" class="size-3.5" /> Upload files
+      <input type="file" multiple accept="image/*" class="sr-only" id="media-upload-input" />
+    </label>
+  </PageHeader>
+
+  <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="grid gap-5">
+      <Card title="Upload" subtitle="Click the button above or drag files into the box below">
+        <div
+          id="media-dropzone"
+          class="border-line2 hover:border-accent data-[drag=true]:border-accent data-[drag=true]:bg-accent/10 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed bg-[#0e1727]/60 px-4 py-10 text-center transition"
+        >
+          <Icon name="upload" class="text-accent-soft size-6" />
+          <span class="text-xs font-semibold">Click to upload <span class="text-muted font-normal">or drag and drop</span></span>
+          <span class="hint">PNG, JPG, WebP up to 10 MB each</span>
+          <input type="file" multiple accept="image/*" class="sr-only" id="media-dropzone-input" />
+        </div>
+      </Card>
+
+      <Card body={false}>
+        <div data-filter>
+          <FilterBar placeholder="Search files…" />
+          <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+            {media.length === 0 ? (
+              <div class="col-span-full text-muted p-12 text-center text-[13px]">
+                No files yet. Upload some using the button above.
+              </div>
+            ) : (
+              media.map((m) => (
+                <div
+                  class="border-line bg-panel2 overflow-hidden rounded-lg border cursor-pointer transition hover:border-accent"
+                  data-media-item={m.id}
+                  data-url={m.url}
+                  data-name={m.original_name || m.filename}
+                  data-size={m.size}
+                  data-mime={m.mime_type}
+                  data-date={m.created_at}
+                  data-alt={m.alt || ""}
+                >
+                  <div class="relative aspect-square bg-[#0e1727]">
+                    {m.mime_type?.startsWith("image/") ? (
+                      <img src={m.url} alt={m.alt || m.original_name || ""} class="size-full object-cover" />
+                    ) : (
+                      <div class="grid size-full place-items-center text-muted">
+                        <Icon name="file" class="size-8" />
+                      </div>
+                    )}
+                  </div>
+                  <div class="p-2">
+                    <div class="truncate text-[11px] font-medium">{m.original_name || m.filename}</div>
+                    <div class="text-muted text-[10px]">{(m.size / 1024).toFixed(0)} KB</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No files match your search.</p>
+        </div>
+      </Card>
+    </div>
+
+    <!-- Detail panel -->
+    <Card title="File details" body={false}>
+      <div id="media-detail" class="p-4" hidden>
+        <div class="mb-3 aspect-video overflow-hidden rounded-lg bg-[#0e1727]">
+          <img id="media-preview" src="" alt="" class="size-full object-cover" />
+        </div>
+        <div class="grid gap-2 text-xs">
+          <div>
+            <span class="text-muted">Filename:</span>
+            <span id="media-detail-name" class="ml-2 font-medium"></span>
+          </div>
+          <div>
+            <span class="text-muted">Size:</span>
+            <span id="media-detail-size" class="ml-2 font-medium"></span>
+          </div>
+          <div>
+            <span class="text-muted">Type:</span>
+            <span id="media-detail-mime" class="ml-2 font-medium"></span>
+          </div>
+          <div>
+            <span class="text-muted">Uploaded:</span>
+            <span id="media-detail-date" class="ml-2 font-medium"></span>
+          </div>
+          <div>
+            <span class="text-muted">URL:</span>
+            <code id="media-detail-url" class="ml-2 text-accent-soft text-[10px]"></code>
+          </div>
+        </div>
+        <div class="mt-4 flex gap-2">
+          <button type="button" class="btn btn-sm flex-1" id="media-copy-btn" data-copy="">
+            <Icon name="duplicate" class="size-3.5" /> Copy URL
+          </button>
+          <button type="button" class="btn btn-sm hover:!text-danger" id="media-delete-btn">
+            <Icon name="trash" class="size-3.5" /> Delete
+          </button>
+        </div>
+      </div>
+      <div id="media-empty" class="p-12 text-center text-muted text-[13px]">
+        Select a file to see details.
+      </div>
+    </Card>
+  </div>
+</AdminLayout>
+
+<script>
+  // --- Upload ---
+  async function uploadFiles(files: FileList) {
+    for (const file of Array.from(files)) {
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const r = await fetch("/api/media", { method: "POST", body: fd, credentials: "include" });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          alert("Upload failed: " + (err.error || file.name));
+        }
+      } catch (e) {
+        alert("Upload error: " + e.message);
+      }
+    }
+    location.reload();
+  }
+
+  const uploadInput = document.getElementById("media-upload-input") as HTMLInputElement;
+  const dropzoneInput = document.getElementById("media-dropzone-input") as HTMLInputElement;
+  const dropzone = document.getElementById("media-dropzone");
+
+  uploadInput?.addEventListener("change", () => {
+    if (uploadInput.files?.length) uploadFiles(uploadInput.files);
+  });
+  dropzoneInput?.addEventListener("change", () => {
+    if (dropzoneInput.files?.length) uploadFiles(dropzoneInput.files);
+  });
+  dropzone?.addEventListener("click", () => dropzoneInput?.click());
+  dropzone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.dataset.drag = "true";
+  });
+  dropzone?.addEventListener("dragleave", () => dropzone.removeAttribute("data-drag"));
+  dropzone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.removeAttribute("data-drag");
+    if (e.dataTransfer?.files.length) uploadFiles(e.dataTransfer.files);
+  });
+
+  // --- Select file + show details ---
+  document.addEventListener("click", (e) => {
+    const item = (e.target as HTMLElement).closest("[data-media-item]") as HTMLElement;
+    if (!item) return;
+    const id = item.dataset.mediaItem;
+    const url = item.dataset.url || "";
+    const name = item.dataset.name || "";
+    const size = item.dataset.size || "";
+    const mime = item.dataset.mime || "";
+    const date = item.dataset.date || "";
+    const alt = item.dataset.alt || "";
+
+    document.querySelectorAll("[data-media-item]").forEach((el) => el.removeAttribute("data-selected"));
+    item.setAttribute("data-selected", "true");
+
+    const detail = document.getElementById("media-detail");
+    const empty = document.getElementById("media-empty");
+    if (detail) detail.hidden = false;
+    if (empty) empty.hidden = true;
+
+    const preview = document.getElementById("media-preview") as HTMLImageElement;
+    if (preview) {
+      preview.src = url;
+      preview.alt = alt;
+      preview.style.display = mime.startsWith("image/") ? "" : "none";
+    }
+    const setName = (id: string, val: string) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setName("media-detail-name", name);
+    setName("media-detail-size", `${(Number(size) / 1024).toFixed(0)} KB`);
+    setName("media-detail-mime", mime);
+    setName("media-detail-date", date.slice(0, 16).replace("T", " "));
+    const urlEl = document.getElementById("media-detail-url");
+    if (urlEl) urlEl.textContent = url;
+    const copyBtn = document.getElementById("media-copy-btn");
+    if (copyBtn) copyBtn.dataset.copy = url;
+    const delBtn = document.getElementById("media-delete-btn");
+    if (delBtn) delBtn.dataset.mediaId = id;
+  });
+
+  // --- Delete ---
+  document.addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest("#media-delete-btn") as HTMLElement;
+    if (!btn) return;
+    const id = btn.dataset.mediaId;
+    if (!id) return;
+    if (!confirm("Delete this file?")) return;
+    try {
+      await fetch(`/api/media/${id}`, { method: "DELETE", credentials: "include" });
+      location.reload();
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+  });
+</script>

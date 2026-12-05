@@ -1,0 +1,31 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import RichText from "../../components/RichText.astro";
+import Toggle from "../../components/Toggle.astro";
+---
+
+<EditorShell
+  title="New static page"
+  eyebrow="Add page"
+  description="Create a simple page (e.g. Privacy Policy). Public URL: /p/:slug"
+  crumbs={[{ label: "Static pages", href: "/static-pages" }, { label: "New page" }]}
+  urlPrefix="traveland.com/p/"
+  updated="Not saved yet"
+  publishLabel="Publish page"
+  api="/api/static-pages"
+  method="POST"
+>
+  <Card title="Page details">
+    <Field label="Page title" name="title" placeholder="e.g. Privacy Policy" required attrs={{ "data-slug-src": "page" }} />
+    <Field label="URL slug" name="slug" prefix="traveland.com/p/" placeholder="privacy-policy" attrs={{ "data-slug-dst": "page" }} />
+    <RichText label="Content" name="description" value="<p>Write your page content here…</p>" minHeight="280px" />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Page settings">
+      <Toggle label="Published" name="is_published" checked description="Visible on the public site" />
+    </Card>
+  </Fragment>
+</EditorShell>

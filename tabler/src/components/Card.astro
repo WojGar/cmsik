@@ -1,0 +1,37 @@
+---
+interface Props {
+  title?: string;
+  subtitle?: string;
+  body?: boolean;
+  class?: string;
+}
+const { title, subtitle, body = true, class: cls = "" } = Astro.props;
+const hasActions = Astro.slots.has("actions");
+---
+
+<section class={`card ${cls}`}>
+  {
+    (title || hasActions) && (
+      <div class="card-head">
+        <div>
+          {title && <div class="card-title">{title}</div>}
+          {subtitle && <div class="card-sub">{subtitle}</div>}
+        </div>
+        {hasActions && (
+          <div class="flex shrink-0 items-center gap-2">
+            <slot name="actions" />
+          </div>
+        )}
+      </div>
+    )
+  }
+  {
+    body ? (
+      <div class="card-body">
+        <slot />
+      </div>
+    ) : (
+      <slot />
+    )
+  }
+</section>

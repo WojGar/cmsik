@@ -1,0 +1,218 @@
+---
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+import { pageItems } from "../data/site";
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+interface Props {
+  title: string;
+  crumbs?: Crumb[];
+}
+const { title, crumbs } = Astro.props;
+const trail: Crumb[] = crumbs ?? [{ label: title }];
+
+const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const inPages = path === "/pages" || path.startsWith("/pages/") || path.startsWith("/pages/edit/") || path.startsWith("/pages/section/");
+const inContent = path === "/messages" || path === "/subscribers" || path === "/menu" || path === "/static-pages";
+const pageActive = (slug: string) => path === `/pages/${slug}` || path === `/pages/edit/${slug}` || path.startsWith(`/pages/${slug}/`);
+
+const link = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition";
+const on = "bg-accent/15 text-[#70e0d7] shadow-[inset_2px_0_#39c9c1]";
+const off = "text-[#a8b6c9] hover:bg-[#17263b] hover:text-white";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} · Traveland CMS</title>
+  </head>
+  <body>
+    <div class="min-h-screen lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+      <!-- overlay (mobile) -->
+      <div id="sidebar-overlay" hidden data-sidebar-close class="fixed inset-0 z-30 bg-black/60 lg:hidden"></div>
+
+      <!-- SIDEBAR -->
+      <aside
+        id="sidebar"
+        class="bg-side border-line fixed inset-y-0 left-0 z-40 flex w-[250px] -translate-x-full flex-col overflow-y-auto border-r px-4 py-6 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+      >
+        <a href="/" class="flex items-center gap-3 px-2.5 pb-8">
+          <div class="grid size-9 place-items-center rounded-[11px] bg-gradient-to-br from-[#48d8cc] to-[#188d9c] text-[19px] font-extrabold text-[#071a25]">T</div>
+          <div>
+            <div class="text-base leading-tight font-bold tracking-wide">traveland</div>
+            <div class="text-muted text-[10px] tracking-[0.17em] uppercase">content manager</div>
+          </div>
+        </a>
+
+        <div class="text-dim px-3 pb-2.5 text-[10px] font-bold tracking-[0.14em] uppercase">Workspace</div>
+        <nav class="grid gap-1.5">
+          <a href="/" class={`${link} ${path === "/" ? on : off}`}><Icon name="dashboard" class="size-[18px]" /> Dashboard</a>
+
+          <button
+            type="button"
+            data-collapse-toggle="pages-sub"
+            aria-expanded={inPages ? "true" : "false"}
+            class={`group ${link} w-full justify-between ${inPages ? "text-white" : off}`}
+          >
+            <span class="flex items-center gap-3"><Icon name="pages" class="size-[18px]" /> Pages</span>
+            <Icon name="chevron" class="text-dim size-3.5 transition group-aria-expanded:rotate-180" />
+          </button>
+          <div id="pages-sub" hidden={!inPages} class="border-line2 mt-0.5 mb-2 ml-[29px] grid gap-0.5 border-l pl-3.5">
+            {
+              pageItems.map((p) => {
+                // Home and Blog have special editors; others use the page builder
+                const href = (p.slug === "home" || p.slug === "blog")
+                  ? `/pages/${p.slug}`
+                  : `/pages/edit/${p.slug}`;
+                const isActive = pageActive(p.slug) || path === `/pages/edit/${p.slug}`;
+                return (
+                  <a
+                    href={href}
+                    class={`rounded-md px-2.5 py-2 text-[13px] transition ${isActive ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}
+                  >
+                    {p.name}
+                  </a>
+                );
+              })
+            }
+          </div>
+
+          <button
+            type="button"
+            data-collapse-toggle="content-sub"
+            aria-expanded={inContent ? "true" : "false"}
+            class={`group ${link} w-full justify-between ${inContent ? "text-white" : off}`}
+          >
+            <span class="flex items-center gap-3"><Icon name="pages" class="size-[18px]" /> Content</span>
+            <Icon name="chevron" class="text-dim size-3.5 transition group-aria-expanded:rotate-180" />
+          </button>
+          <div id="content-sub" hidden={!inContent} class="border-line2 mt-0.5 mb-2 ml-[29px] grid gap-0.5 border-l pl-3.5">
+            <a href="/menu" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/menu" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Menu</a>
+            <a href="/messages" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/messages" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Messages</a>
+            <a href="/subscribers" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/subscribers" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Subscribers</a>
+            <a href="/static-pages" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/static-pages" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Static pages</a>
+          </div>
+
+          <a href="/media" class={`${link} ${path === "/media" ? on : off}`}><Icon name="image" class="size-[18px]" /> Media Library</a>
+          <a href="/activity" class={`${link} ${path === "/activity" ? on : off}`}><Icon name="clock" class="size-[18px]" /> Activity log</a>
+          <a href="/settings" class={`${link} ${path === "/settings" ? on : off}`}><Icon name="settings" class="size-[18px]" /> Settings</a>
+        </nav>
+
+        <div class="border-line mt-auto border-t px-2 pt-5">
+          <a href="/settings" class="group flex items-center gap-2.5">
+            <div class="grid size-[34px] place-items-center rounded-full bg-[#293d56] font-bold text-[#b9d9e2]">AD</div>
+            <div class="min-w-0 flex-1">
+              <div id="admin-display-name" class="text-[13px] font-semibold">Administrator</div>
+              <div id="admin-email" class="text-muted text-[11px] truncate">admin@traveland.com</div>
+            </div>
+            <Icon name="settings" class="text-dim size-4 transition group-hover:text-white" />
+          </a>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="min-w-0">
+        <header class="border-line sticky top-0 z-20 flex h-[72px] items-center justify-between border-b bg-[#0e1624]/80 px-4 backdrop-blur sm:px-6 lg:px-9">
+          <div class="flex min-w-0 items-center gap-3">
+            <button type="button" data-sidebar-open class="icon-btn lg:hidden" aria-label="Open menu"><Icon name="menu" class="size-5" /></button>
+            <nav class="text-muted flex min-w-0 items-center truncate text-[13px]" aria-label="Breadcrumb">
+              <span class="hidden sm:inline">Workspace</span>
+              {trail.map((c, i) => (
+                <>
+                  <span class={`px-2 text-[#53647a] ${i === 0 ? "hidden sm:inline" : ""}`}>/</span>
+                  {c.href ? (
+                    <a href={c.href} class="hover:text-ink transition">{c.label}</a>
+                  ) : (
+                    <strong class="text-[#e9f0f8] font-semibold">{c.label}</strong>
+                  )}
+                </>
+              ))}
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <a href="http://localhost:3000" target="_blank" data-toast="Opens public site in new tab" class="border-line text-[#aebbd0] hover:text-white hidden items-center gap-2 rounded-lg border px-3 py-2 text-xs transition sm:flex">
+              <Icon name="external" class="size-3.5" /> View website
+            </a>
+            <div data-dropdown class="relative">
+              <button type="button" data-dropdown-btn class="grid size-[34px] place-items-center rounded-full bg-[#2d5260] text-[11px] font-bold transition hover:brightness-110" aria-label="Account menu">AD</button>
+              <div data-dropdown-menu hidden class="bg-panel border-line2 absolute right-0 z-30 mt-2 w-52 rounded-xl border p-1.5 shadow-2xl shadow-black/50">
+                <div class="border-line mb-1 border-b px-3 py-2">
+                  <div class="text-[13px] font-semibold" id="admin-dropdown-name">Administrator</div>
+                  <div class="text-muted text-[11px]" id="admin-dropdown-email">admin@traveland.com</div>
+                </div>
+                <a href="/settings" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] hover:bg-white/5"><Icon name="settings" class="text-muted size-4" /> Settings</a>
+                <a href="/activity" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] hover:bg-white/5"><Icon name="clock" class="text-muted size-4" /> Activity log</a>
+                <button type="button" id="logout-btn" class="text-danger flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] hover:bg-white/5"><Icon name="logout" class="size-4" /> Sign out</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="mx-auto max-w-[1440px] px-4 py-8 pb-12 sm:px-6 lg:px-9">
+          <slot />
+        </div>
+      </main>
+    </div>
+
+    <!-- Toasty -->
+    <div id="toasts" class="pointer-events-none fixed right-4 bottom-4 z-[100] grid gap-2"></div>
+
+    <!-- Modal potwierdzenia -->
+    <div id="confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/60 p-4">
+      <div class="bg-panel border-line2 w-full max-w-sm rounded-xl border p-6 shadow-2xl shadow-black/50">
+        <div class="bg-danger/10 text-danger mb-4 grid size-10 place-items-center rounded-full"><Icon name="trash" class="size-5" /></div>
+        <h2 class="text-base font-bold">Delete this item?</h2>
+        <p id="confirm-text" class="text-muted mt-1.5 text-[13px]"></p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button type="button" data-confirm-cancel class="btn">Cancel</button>
+          <button type="button" data-confirm-ok class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import "../scripts/ui.ts";
+      // --- Auth check (client-side) ---
+      // Jeśli nie ma sesji, przekieruj na /login (z wyjątkiem samej strony /login)
+      (async function () {
+        const path = location.pathname;
+        if (path === "/login") return;
+        try {
+          const r = await fetch("/api/auth/me", { credentials: "include" });
+          if (!r.ok) {
+            location.href = "/login";
+            return;
+          }
+          const data = await r.json();
+          const u = data.user;
+          if (u) {
+            const setName = (id) => { const el = document.getElementById(id); if (el) el.textContent = u.display_name || u.email; };
+            const setEmail = (id) => { const el = document.getElementById(id); if (el) el.textContent = u.email; };
+            setName("admin-display-name"); setEmail("admin-email");
+            setName("admin-dropdown-name"); setEmail("admin-dropdown-email");
+          }
+        } catch (e) {
+          // Express nie działa — nie przekierowuj, zostaw demo
+        }
+      })();
+
+      // --- Logout ---
+      document.addEventListener("click", async (e) => {
+        const btn = e.target.closest("#logout-btn");
+        if (!btn) return;
+        e.preventDefault();
+        try {
+          await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+        } catch {}
+        location.href = "/login";
+      });
+    </script>
+  </body>
+</html>
