@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DB_DIR = join(__dirname, "db");
-const DB_PATH = join(DB_DIR, "cms.sqlite");
+const DB_PATH = process.env.DB_PATH || join(__dirname, "db", "cms.sqlite");
+const DB_DIR = dirname(DB_PATH);
 const SCHEMA_PATH = join(__dirname, "schema.sql");
 
 export { DB_PATH };
@@ -24,26 +24,16 @@ const schema = readFileSync(SCHEMA_PATH, "utf-8");
 db.exec(schema);
 
 // Migracje dla istniejących baz — dodaj brakujące kolumny
-try { db.exec("ALTER TABLE sections ADD COLUMN meta TEXT"); } catch {} // już istnieje
+const hasColumn = (table, column) =>
+  db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+if (!hasColumn("sections", "meta")) db.exec("ALTER TABLE sections ADD COLUMN meta TEXT");
 
-// Polyfill: db.transaction(fn) — node:sqlite nie ma tej metody, better-sqlite3 ma
-// Implementacja przez BEGIN/COMMIT/ROLLBACK
-db.transaction = function (fn) {
-  return function (...args) {
-    db.exec("BEGIN");
-    try {
-      const result = fn(...args);
-      db.exec("COMMIT");
-      return result;
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
-  };
-};
+// Strony szablonu — zawsze istnieją, nie można ich usuwać ani zmieniać sluga
+export const SYSTEM_PAGES = ["home", "about", "services", "packages", "gallery", "blog", "contact"];
 
-// Helper: bool 0/1 → true/false
-export const toBool = (n) => Boolean(n);
+// Wpis jest widoczny publicznie, gdy jest opublikowany i jego data publikacji już minęła
+// (published_at w przyszłości = publikacja zaplanowana)
+export const PUBLISHED_POST = "is_published = 1 AND published_at <= datetime('now','localtime')";
 
 // Wyciąga settings jako obiekt key→value
 export function getSettings() {
@@ -133,7 +123,7 @@ export function getRecentPosts(limit = 3) {
     .prepare(
       `SELECT id, title, slug, author, image, excerpt, published_at
        FROM posts
-       WHERE is_published = 1
+       WHERE ${PUBLISHED_POST}
        ORDER BY published_at DESC, id DESC
        LIMIT ?`
     )
@@ -142,14 +132,10 @@ export function getRecentPosts(limit = 3) {
 
 // ----- Activity log -----
 export function logActivity({ userId, userEmail, action, entityType = null, entityId = null, entityTitle = null, detail = null }) {
-  try {
-    db.prepare(
-      `INSERT INTO activity_log (user_id, user_email, action, entity_type, entity_id, entity_title, detail)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(userId ?? null, userEmail ?? null, action, entityType, entityId, entityTitle, detail);
-  } catch (e) {
-    // ignore logging errors
-  }
+  db.prepare(
+    `INSERT INTO activity_log (user_id, user_email, action, entity_type, entity_id, entity_title, detail)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(userId ?? null, userEmail ?? null, action, entityType, entityId, entityTitle, detail);
 }
 
 export function getActivity(limit = 50) {
@@ -161,31 +147,3 @@ export function getActivity(limit = 50) {
     .all(limit);
 }
 
-// ----- Components by section + category -----
-export function getComponents(sectionId, categoryName) {
-  const rows = db
-    .prepare(
-      `SELECT c.*, cc.name AS category_name
-       FROM components c
-       JOIN component_categories cc ON cc.id = c.category_id
-       WHERE c.section_id = ? AND cc.name = ?
-       ORDER BY c.position, c.id`
-    )
-    .all(sectionId, categoryName);
-  return rows.map((c) => ({
-    id: c.id,
-    category: c.category_name,
-    title: c.title ?? "",
-    text: c.text ?? "",
-    icon: c.icon ?? "",
-    image: c.image ?? "",
-    value: c.value ?? "",
-    label: c.label ?? "",
-    link_url: c.link_url ?? "",
-    price: c.price ?? "",
-    duration_days: c.duration_days ?? "",
-    meta: c.meta ?? "",
-    position: c.position,
-    is_visible: c.is_visible,
-  }));
-}
