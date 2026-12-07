@@ -68,6 +68,7 @@ const settings = {
   contact_form_recipient: "siema@traveland.com",
   contact_form_subject_prefix: "[Website] ",
   contact_form_success_message: "Thank you! We'll get back to you shortly.",
+  newsletter_text: "Travel ideas and special offers straight to your inbox.",
 };
 Object.entries(settings).forEach(([k, v]) => setSetting(k, v));
 

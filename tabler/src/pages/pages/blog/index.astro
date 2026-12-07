@@ -69,7 +69,7 @@ const statusOf = (p: any) => (p.is_scheduled ? "Scheduled" : p.is_published ? "P
 
   {
     blogSection && (
-      <Card title="Homepage blog section" subtitle="Heading above the latest posts on the homepage">
+      <Card title="Blog section intro" subtitle="Heading shown above the posts on the homepage and on /blog">
         <Field label="Heading" name="heading" value={blogSection.heading} />
         <Field label="Text" name="text" rows={2} value={blogSection.text} />
       </Card>

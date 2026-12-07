@@ -37,11 +37,13 @@ publicRouter.get("/", (req, res) => {
   const blogSection = findSection((s) => s.category === "latest_posts");
   const contactSection = findSection((s) => s.category === "contact_form");
   const recentPosts = getRecentPosts(3);
+  // Bloki "Packages" i "Gallery" na stronie głównej = intro + 3 pierwsze kafelki z tych podstron
   const packagesPage = getSectionsForPage("packages");
-  const featuredPackages = packagesPage
-    .flatMap((sec) => sec.components)
-    .filter((c) => c.category === "package")
-    .slice(0, 3);
+  const packagesIntro = packagesPage[0] ?? { heading: "", highlighted_word: "", text: "" };
+  const featuredPackages = packagesPage.flatMap((sec) => sec.components).filter((c) => c.category === "package").slice(0, 3);
+  const galleryPage = getSectionsForPage("gallery");
+  const galleryIntro = galleryPage[0] ?? { heading: "", highlighted_word: "", text: "" };
+  const galleryPreview = galleryPage.flatMap((sec) => sec.components).filter((c) => c.category === "gallery_item").slice(0, 3);
 
   // Liczniki i usługi z komponentów
   const counters = about?.components?.filter((c) => c.category === "counter") ?? [];
@@ -70,6 +72,9 @@ publicRouter.get("/", (req, res) => {
     contactSection,
     recentPosts,
     featuredPackages,
+    packagesIntro,
+    galleryIntro,
+    galleryPreview,
     currentPath,
     formatDate,
   });
@@ -90,6 +95,8 @@ const renderBlogList = (req, res) => {
     )
     .all();
   const currentPath = "/blog.html";
+  // Nagłówek listy = sekcja "Recent Blog Post" ze strony głównej (edytowana w panelu: Pages → Blog)
+  const blogIntro = getSectionsForPage("home").find((sec) => sec.category === "latest_posts") ?? { heading: "", text: "" };
   res.render("public/blog", {
     settings,
     menu: {
@@ -97,6 +104,7 @@ const renderBlogList = (req, res) => {
       footer: menu.footer,
     },
     posts,
+    blogIntro,
     currentPath,
     formatDate,
   });

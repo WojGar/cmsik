@@ -97,7 +97,7 @@ export const SETTINGS_KEYS = [
   "site_name", "tagline", "logo_url", "footer_text", "accent_color",
   "social_facebook", "social_twitter", "social_instagram", "social_linkedin",
   "phone", "contact_email", "address", "whatsapp", "city", "opening_hours",
-  "contact_form_success_message",
+  "contact_form_success_message", "newsletter_text",
 ];
 
 function saveSettings(updates, req) {

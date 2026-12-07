@@ -163,7 +163,7 @@
     <section id="packges" class="destination_area pt-130 pb-130">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col-lg-6"><div class="section_title text-center"><h3 class="title">Popular <span>Packages</span></h3><p>Hand-picked ideas for your next escape.</p></div></div>
+                <div class="col-lg-6"><div class="section_title text-center"><h3 class="title"><%= packagesIntro.heading %> <span><%= packagesIntro.highlighted_word %></span></h3><p><%= packagesIntro.text %></p></div></div>
             </div>
             <div class="row">
                 <% featuredPackages.forEach(function(p){ %>
@@ -210,7 +210,7 @@
     <!--====== GALLERY PART START ======-->
 
     <section id="gallery" class="gallery_area pt-120 pb-130">
-        <div class="container"><div class="section_title text-center"><h3 class="title">Travel <span>Gallery</span></h3><p>A glimpse of the places and moments waiting for you.</p></div><div class="row"><div class="col-md-4 mt-30"><div class="gallery_item"><img src="/assets/images/hero-area.jpg" alt="Travel destination"></div></div><div class="col-md-4 mt-30"><div class="gallery_item"><img src="/assets/images/blog-2.jpg" alt="Travel experience"></div></div><div class="col-md-4 mt-30"><div class="gallery_item"><img src="/assets/images/blog-3.jpg" alt="City travel"></div></div></div><div class="text-center mt-30"><a class="main-btn" href="/gallery.html">See full gallery</a></div></div>
+        <div class="container"><div class="section_title text-center"><h3 class="title"><%= galleryIntro.heading %> <span><%= galleryIntro.highlighted_word %></span></h3><p><%= galleryIntro.text %></p></div><div class="row"><% galleryPreview.forEach(function(g){ %><div class="col-md-4 mt-30"><div class="gallery_item"><img src="<%= g.image %>" alt="<%= g.title %>"></div></div><% }) %></div><div class="text-center mt-30"><a class="main-btn" href="/gallery.html">See full gallery</a></div></div>
     </section>
 
     <!--====== GALLERY PART ENDS ======-->
@@ -386,7 +386,7 @@
                     <div class="col-lg-4 col-md-6 order-md-2 order-lg-3">
                         <div class="footer_subscribe mt-45">
                             <h4 class="footer_title">Subscribe Newsletter</h4>
-                            <p>Lorem ipsum dolor sit amet, consetetur sadip scing elitr, sed diam.</p>
+                            <p><%= settings.newsletter_text %></p>
                             <div class="subscribe_form">
                                 <form action="/newsletter" method="POST" id="newsletter-form">
                                     <input type="email" name="email" placeholder="Enter email" required>

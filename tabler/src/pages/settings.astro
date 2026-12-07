@@ -38,6 +38,7 @@ const tabs = [
         <Field label="Site name" name="site_name" value={s.site_name ?? ""} required />
         <Field label="Tagline" name="tagline" value={s.tagline ?? ""} hint="Shown in the browser title of the homepage" />
         <Field label="Footer text" name="footer_text" rows={3} value={s.footer_text ?? ""} />
+        <Field label="Newsletter text" name="newsletter_text" rows={2} value={s.newsletter_text ?? ""} hint="Shown next to the newsletter form in the footer" />
       </Card>
       <Card title="Branding">
         <ImageField label="Logo" name="logo_url" value={s.logo_url ?? ""} hint="SVG or PNG with transparent background" />
