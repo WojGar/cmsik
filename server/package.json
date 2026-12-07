@@ -7,7 +7,8 @@
     "start": "node --experimental-sqlite server.js",
     "dev": "node --experimental-sqlite --watch server.js",
     "seed": "node --experimental-sqlite seed.js",
-    "test": "node --experimental-sqlite --test --test-concurrency=1 test/*.test.js"
+    "test": "node --experimental-sqlite --test --test-concurrency=1 test/*.test.js",
+    "lint": "eslint ."
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -15,5 +16,10 @@
     "express": "^4.21.0",
     "express-session": "^1.18.1",
     "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   }
 }

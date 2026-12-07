@@ -14,7 +14,7 @@ const insertOrIgnore = (table, uniqueCol, cols, vals) => {
 
 // ---------- Users ----------
 const adminId = insertOrIgnore("users", "email", ["email", "password_hash", "display_name"], ["admin@traveland.com", hash("admin123"), "Administrator"]);
-const editorId = insertOrIgnore("users", "email", ["email", "password_hash", "display_name"], ["basia@traveland.com", hash("basia123"), "Basia"]);
+insertOrIgnore("users", "email", ["email", "password_hash", "display_name"], ["basia@traveland.com", hash("basia123"), "Basia"]);
 
 // ---------- Section & component categories ----------
 const cat = (name) => {
@@ -24,7 +24,7 @@ const cat = (name) => {
 const contentCat = cat("content");
 const latestPostsCat = cat("latest_posts");
 const contactFormCat = cat("contact_form");
-const galleryCat = cat("gallery");
+cat("gallery");
 
 const ccat = (name) => {
   db.prepare(`INSERT OR IGNORE INTO component_categories (name) VALUES (?)`).run(name);
@@ -82,11 +82,11 @@ const page = (title, slug, isPublished = 1) => {
     .run(title, slug, isPublished, adminId, adminId).lastInsertRowid;
 };
 const homePageId = page("Home", "home");
-const aboutPageId = page("About", "about");
-const servicesPageId = page("Services", "services");
+page("About", "about");
+page("Services", "services");
 const packagesPageId = page("Packages", "packages");
 const galleryPageId = page("Gallery", "gallery");
-const blogPageId = page("Blog", "blog");
+page("Blog", "blog");
 const contactPageId = page("Contact", "contact");
 
 // ---------- Sections ----------
@@ -121,7 +121,7 @@ const section = (pageId, categoryId, fields, position = 100) => {
 };
 
 // HERO na home
-const heroSectionId = section(
+section(
   homePageId,
   contentCat,
   {
@@ -167,7 +167,7 @@ const servicesSectionId = section(
 );
 
 // BLOG na home
-const blogSectionId = section(
+section(
   homePageId,
   latestPostsCat,
   {
@@ -179,7 +179,7 @@ const blogSectionId = section(
 );
 
 // CONTACT na home
-const contactSectionId = section(
+section(
   homePageId,
   contactFormCat,
   {
@@ -412,6 +412,4 @@ console.log("✓ Seed complete");
 console.log("  Admins: admin@traveland.com / admin123, basia@traveland.com / basia123");
 console.log(`  DB: ${DB_PATH}`);
 
-// Zamknij bazę przed exit, żeby uniknąć assertion error z native cleanup hooks
-try { db.close(); } catch {}
-process.exit(0);
+db.close();

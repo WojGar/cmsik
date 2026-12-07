@@ -34,12 +34,7 @@ async function call(method, path, { body, form, raw, auth = true, redirect = "fo
   const setCookie = res.headers.get("set-cookie");
   if (setCookie && auth) cookie = setCookie.split(";")[0];
   const text = await res.text();
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    json = null; // odpowiedź HTML (front)
-  }
+  const json = res.headers.get("content-type")?.includes("application/json") ? JSON.parse(text) : null;
   return { status: res.status, json, text, headers: res.headers };
 }
 

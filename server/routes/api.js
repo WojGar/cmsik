@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { db, getSettings, getMenu, getSectionsForPage, logActivity, getActivity, SYSTEM_PAGES, PUBLISHED_POST } from "../db.js";
+import { db, getSettings, getSectionsForPage, logActivity, getActivity, SYSTEM_PAGES, PUBLISHED_POST } from "../db.js";
 import { upload, UPLOAD_DIR } from "../middleware/upload.js";
 
 export const apiRouter = Router();
