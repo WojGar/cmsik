@@ -1,6 +1,13 @@
 // Public routes — renderuje stronę główną z bazy
 import { Router } from "express";
-import { db, getSettings, getMenu, getSectionsForPage, getRecentPosts, logActivity } from "../db.js";
+import { db, getSettings, getMenu, getSectionsForPage, getRecentPosts, logActivity, PUBLISHED_POST } from "../db.js";
+
+const formatDate = (s) => {
+  if (!s) return "";
+  return new Date(s.replace(" ", "T")).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const publicRouter = Router();
 
@@ -30,6 +37,11 @@ publicRouter.get("/", (req, res) => {
   const blogSection = findSection((s) => s.category === "latest_posts");
   const contactSection = findSection((s) => s.category === "contact_form");
   const recentPosts = getRecentPosts(3);
+  const packagesPage = getSectionsForPage("packages");
+  const featuredPackages = packagesPage
+    .flatMap((sec) => sec.components)
+    .filter((c) => c.category === "package")
+    .slice(0, 3);
 
   // Liczniki i usługi z komponentów
   const counters = about?.components?.filter((c) => c.category === "counter") ?? [];
@@ -57,17 +69,9 @@ publicRouter.get("/", (req, res) => {
     blogSection,
     contactSection,
     recentPosts,
+    featuredPackages,
     currentPath,
-    // funkcja pomocnicza do etykiet dat
-    formatDate: (s) => {
-      if (!s) return "";
-      const d = new Date(s.replace(" ", "T"));
-      return d.toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    },
+    formatDate,
   });
 });
 
@@ -81,7 +85,7 @@ const renderBlogList = (req, res) => {
               pc.name AS category
        FROM posts p
        LEFT JOIN post_categories pc ON pc.id = p.category_id
-       WHERE p.is_published = 1
+       WHERE p.${PUBLISHED_POST}
        ORDER BY p.published_at DESC, p.id DESC`
     )
     .all();
@@ -94,15 +98,7 @@ const renderBlogList = (req, res) => {
     },
     posts,
     currentPath,
-    formatDate: (s) => {
-      if (!s) return "";
-      const d = new Date(s.replace(" ", "T"));
-      return d.toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    },
+    formatDate,
   });
 };
 publicRouter.get("/blog", renderBlogList);
@@ -345,7 +341,7 @@ publicRouter.get("/page/:slug", (req, res) => {
 
 // Pełny wpis bloga
 publicRouter.get("/post/:id", (req, res) => {
-  const post = db.prepare("SELECT * FROM posts WHERE id = ? AND is_published = 1").get(
+  const post = db.prepare(`SELECT * FROM posts WHERE id = ? AND ${PUBLISHED_POST}`).get(
     req.params.id
   );
   if (!post) return res.status(404).send("Post not found");
@@ -356,53 +352,36 @@ publicRouter.get("/post/:id", (req, res) => {
     menu,
     post,
     currentPath: `/post/${req.params.id}`,
-    formatDate: (s) => {
-      if (!s) return "";
-      const d = new Date(s.replace(" ", "T"));
-      return d.toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    },
+    formatDate,
   });
 });
 
-// Strony statyczne /p/:slug
+// Stare adresy stron /p/:slug → jeden model stron /page/:slug
 publicRouter.get("/p/:slug", (req, res) => {
-  const page = db
-    .prepare("SELECT * FROM pages WHERE slug = ? AND is_published = 1")
-    .get(req.params.slug);
-  if (!page) return res.status(404).send("Page not found");
-  const settings = getSettings();
-  const menu = getMenu();
-  res.render("public/static", { settings, menu, page, currentPath: `/p/${req.params.slug}` });
+  res.redirect(301, `/page/${encodeURIComponent(req.params.slug)}`);
 });
 
 // Formularz kontaktowy — POST
 publicRouter.post("/contact", (req, res) => {
   const { name, phone, email, country, message } = req.body ?? {};
   if (!name || !email || !message) {
-    return res.status(400).json({ error: "Imię, e-mail i wiadomość są wymagane" });
+    return res.status(400).json({ error: "Name, e-mail and message are required" });
   }
-  const info = db.prepare(
-    `INSERT INTO contact_messages (name, phone, email, trip, message) VALUES (?, ?, ?, ?, ?)`
-  ).run(name, phone ?? "", email, country ?? "", message);
-  logActivity({ action: "message_received", entityType: "contact_message", entityId: info.lastInsertRowid, entityTitle: name, detail: email });
-  return res.json({ message: "Thank you! We'll get back to you shortly." });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Please enter a valid e-mail address" });
+  const info = db
+    .prepare(`INSERT INTO contact_messages (name, phone, email, trip, message) VALUES (?, ?, ?, ?, ?)`)
+    .run(name, phone ?? "", email, country ?? "", message);
+  logActivity({ action: "message_received", entityType: "contact_message", entityId: Number(info.lastInsertRowid), entityTitle: name, detail: email });
+  const settings = getSettings();
+  return res.json({ message: settings.contact_form_success_message || "Thank you! We'll get back to you shortly." });
 });
 
 // Newsletter — POST
 publicRouter.post("/newsletter", (req, res) => {
-  const { email } = req.body ?? {};
-  if (!email) return res.status(400).json({ error: "Email jest wymagany" });
-  try {
-    db.prepare("INSERT INTO newsletter_subscribers (email) VALUES (?)").run(email);
-    return res.json({ message: "Subscribed successfully" });
-  } catch (e) {
-    if (String(e).includes("UNIQUE")) {
-      return res.json({ message: "Already subscribed" });
-    }
-    return res.status(500).json({ error: "Server error" });
-  }
+  const email = String(req.body?.email ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Please enter a valid e-mail address" });
+  const existing = db.prepare("SELECT id FROM newsletter_subscribers WHERE email = ?").get(email);
+  if (existing) return res.json({ message: "Already subscribed" });
+  db.prepare("INSERT INTO newsletter_subscribers (email) VALUES (?)").run(email);
+  return res.json({ message: "Subscribed successfully" });
 });

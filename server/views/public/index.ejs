@@ -166,9 +166,9 @@
                 <div class="col-lg-6"><div class="section_title text-center"><h3 class="title">Popular <span>Packages</span></h3><p>Hand-picked ideas for your next escape.</p></div></div>
             </div>
             <div class="row">
-                <div class="col-lg-4 col-md-6 mt-30"><div class="package_card"><img src="/assets/images/hero-area.jpg" alt="European Escape"><div class="package_card_body"><h4>European Escape</h4><p>7 days of cities, culture and local flavours.</p><a class="more" href="/package-details.html">View details</a></div></div></div>
-                <div class="col-lg-4 col-md-6 mt-30"><div class="package_card"><img src="/assets/images/about_image.jpg" alt="Island Discovery"><div class="package_card_body"><h4>Island Discovery</h4><p>10 days of slow mornings and turquoise water.</p><a class="more" href="/packages.html">View packages</a></div></div></div>
-                <div class="col-lg-4 col-md-6 mt-30"><div class="package_card"><img src="/assets/images/blog-1.jpg" alt="City Lights"><div class="package_card_body"><h4>City Lights</h4><p>A five-day cultural break made easy.</p><a class="more" href="/packages.html">View packages</a></div></div></div>
+                <% featuredPackages.forEach(function(p){ %>
+                <div class="col-lg-4 col-md-6 mt-30"><div class="package_card"><img src="<%= p.image %>" alt="<%= p.title %>"><div class="package_card_body"><h4><%= p.title %></h4><p><%= p.text %></p><a class="more" href="<%= p.link_url || '/packages.html' %>">View details</a></div></div></div>
+                <% }) %>
             </div>
         </div>
     </section>
@@ -375,7 +375,7 @@
                                 <h4 class="footer_title">Support</h4>
                                 <ul class="link">
                                     <li><a href="javascript:void(0)">Customer Support</a></li>
-                                    <li><a href="/p/privacy-policy">Privacy & Policy</a></li>
+                                    <li><a href="/page/privacy-policy">Privacy & Policy</a></li>
                                     <li><a href="javascript:void(0)">Terms & Condition</a></li>
                                     <li><a href="javascript:void(0)">Forum</a></li>
                                     <li><a href="javascript:void(0)">Tour Guide</a></li>
@@ -440,7 +440,7 @@
     // Kontakt + newsletter — wysyłka bez przeładowania
     (function() {
         function postForm(form, callback) {
-            var data = new FormData(form);
+            var data = new URLSearchParams(new FormData(form));
             fetch(form.action, { method: 'POST', body: data })
                 .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, json: j }; }); })
                 .then(function(res){ callback(res.json); })
