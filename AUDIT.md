@@ -189,3 +189,59 @@ Legenda: ✅ działa · 🟡 częściowo · 🎭 atrapa · ❌ brak/zepsute
 4. **Edytor Home**: zostawić tylko hero (dziś realnie zapisywane), czy podpiąć highlights/newsletter (nowe dane w bazie)?
 5. **Hosting**: VPS + nginx (panel na subdomenie `admin.`, `/api` i `/uploads` proxowane do Express) — potwierdzenie.
 6. **Nowe devDependencies** na lint/typecheck (`eslint`, `@astrojs/check`, `typescript`) i ewentualnie `sanitize-html`.
+
+---
+
+## 6. Stan po naprawach (branch `fix/audit`)
+
+Decyzja właściciela: projekt nie będzie wdrażany — **bezpieczeństwo pominięte**, priorytet: działające funkcje.
+Przyjęte propozycje: jeden model stron (`/page/:slug`), edytor Home = tylko hero, usunięcie atrap.
+
+### Odhaczone z tabeli funkcji
+
+- [x] Ochrona panelu — middleware Astro sprawdza sesję po stronie serwera, niezalogowany → `/login` (sprawdzone E2E)
+- [x] Zmiana hasła — `POST /api/auth/password`, osobny formularz w Settings → Account; pola hasła nie trafiają już do `settings`
+- [x] Dashboard — usunięty baner demo
+- [x] Edycja wpisu z pustą kategorią / obrazkiem (puste → NULL)
+- [x] Usuwanie z listy — jeden mechanizm (`data-confirm` + `data-delete-url` w `ui.ts`), „Cancel” nie zostawia handlera (sprawdzone E2E)
+- [x] Publikacja zaplanowana — `published_at` w przyszłości = niewidoczny na froncie, status „Scheduled” na liście
+- [x] Usunięte atrapy: Visibility, Scheduled w selekcie, toggles komentarzy/autora/pinned, Preview (zastąpione linkiem „View on site”), sekcje Home poza hero, pakiety demo, ustawienia language/timezone/GA/maintenance/favicon, Profile/Notifications, „Remember me”, tryb `data-demo`
+- [x] Autor — pole tekstowe (domyślnie nazwa zalogowanego), nie lista z `site.ts`
+- [x] Zdjęcia — pole obrazka z uploadem do biblioteki (wpis, hero, sekcje, logo, kafelki)
+- [x] Upload — tylko JPG/PNG/WebP/GIF, rozszerzenie z MIME; usunięcie medium kasuje plik
+- [x] Strony: jeden model, edycja tytułu/slugu/treści/statusu w page builderze, usuwanie; strony szablonu chronione przed zmianą sluga/usunięciem; `/p/:slug` → 301 `/page/:slug`
+- [x] Sekcje szukane po roli (layout/kategoria), nie po id 2/3/4 — panel i front
+- [x] Zmiana kolejności kafelków (route przed `/:id`)
+- [x] Edytor Contact — dane kontaktowe, godziny otwarcia (repeater → JSON), komunikat sukcesu formularza, social linki zapisują się (`PUT /api/contact`)
+- [x] Menu — wybór linku z listy zapisywał pusty URL; naprawione, błędy pokazywane w toastach
+- [x] Formularze kontakt + newsletter na stronie głównej (urlencoded), walidacja e-maila
+- [x] Pakiety na stronie głównej z bazy (3 pierwsze kafelki ze strony Packages)
+- [x] Ustawienia — whitelist kluczy (nieznane → 400)
+- [x] Activity log — logowane też edycje/usunięcia wpisów, stron, sekcji, mediów
+- [x] Zbudowany panel działa (`npm start`) — proxy `/api` i `/uploads`, `API_URL` z env
+- [x] README z poprawnymi kontami, `.env.example` w `server/` i `tabler/`
+- [x] Puste catche usunięte (SSR panelu rzuca błąd zamiast pokazywać pustą stronę)
+
+### Usunięte
+
+`admin/index.html`, pusty `db/`; strony szablonu przesłonięte przez EJS (`traveland/index.html`, `about.html`, `blog.html`, `blog-details.html`, `services.html`, `packages.html`, `gallery.html`, `contact.html`); `views/public/static.ejs`; panel: `static-pages*`, `packages/new`, `packages/[id]`, `PackageForm`, `TagInput`, `Toggle`, `data/site.ts`; API: `/api/static-pages*`, `GET /api/posts`, `GET /api/menu`, `GET /api/pages/all`, `GET/PUT /api/sections/:slug`, `PUT /api/component/:id`; polyfill `db.transaction`, `checkPortAvailable`, `getComponents`, `toBool`.
+
+### Weryfikacja
+
+- `server`: `npm test` — 12/12 (przepływ wpisu, strony, kafelki, ustawienia, contact, hasło, media, formularze, menu), `npm run lint` — 0 błędów
+- `tabler`: `npm run lint` (astro check) — 0 błędów (2 podpowiedzi: przestarzałe `document.execCommand` w edytorze), `npm run build` — OK
+- E2E w Edge headless (CDP), dev i zbudowany panel: 26/26 kroków głównego przepływu (login → wpis → zdjęcie → szkic → publikacja → front → edycja → usunięcie, strony, ustawienia, contact, menu, wylogowanie) + 12/12 dla hero, About, kafelków, mediów, wiadomości; brak wyjątków JS. Skrypty E2E nie są w repo (sterowanie przeglądarką przez CDP bez zależności, uruchamiane ręcznie).
+- Start od zera: `npm run seed` na pustej bazie (dwukrotnie — idempotentny) + `npm start` z `.env`
+
+### Czego nie zrobiono (świadomie)
+
+Bezpieczeństwo — wszystko z sekcji 2 „Krytyczne/Wysokie” poza uploadem pozostaje otwarte:
+- API **nadal nie wymaga logowania** (panel tak, ale bezpośrednie requesty do `:3000/api` — nie)
+- `/api/auth/forgot` nadal pokazuje link resetu na ekranie (pozwala przejąć konto, jeśli zna się e-mail)
+- brak sanitizacji HTML z edytora (stored XSS), brak CSRF tokenów, brak limitu prób logowania, domyślny `SESSION_SECRET`, `MemoryStore`
+- brak ról (admin/redaktor)
+
+Inne:
+- edytor treści oparty na przestarzałym `document.execCommand` (działa w obecnych przeglądarkach)
+- `published_at` porównywany z czasem lokalnym serwera (`datetime('now','localtime')`); stare wpisy utworzone w UTC mogą się pokazać do kilku godzin wcześniej/później
+- lokalna baza `server/db/cms.sqlite` nie była modyfikowana ani migrowana; jeśli zapisano w niej pola hasła z dawnej zakładki Account (`pw_current`, `pw_new`, `pw_repeat`), zostały w tabeli `settings` — do ręcznego usunięcia (operacja usuwająca dane, nie wykonana bez zgody)

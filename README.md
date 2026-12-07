@@ -1,195 +1,110 @@
-# CMSik — Traveland CMS (faza 2, demo)
+# CMSik — Traveland CMS
 
-CMS dla strony biura podróży opartej na szablonie **TraveLand** (Bootstrap 4.5.2) + panel administracyjny **Astro + Tailwind v4** (Tabler-like) + backend **Express + SQLite**.
+CMS do strony biura podróży zbudowanej na szablonie **TraveLand** (Bootstrap 4).
 
-Po fazie 1 (logowanie, edycja hero, ustawienia) w fazie 2 dodano: **CRUD postów**, **CRUD stron statycznych**, **zarządzanie menu z drag&drop**, **skrzynkę wiadomości**, **listę subskrybentów**, **auth check i logout**, oraz **dashboard z realnymi statystykami**.
+- **`server/`** — backend Express + SQLite (`node:sqlite`, bez natywnych zależności). Renderuje stronę publiczną (EJS) i udostępnia JSON API dla panelu.
+- **`tabler/`** — panel administracyjny Astro (SSR, adapter Node) + Tailwind v4.
+- **`traveland/`** — zasoby szablonu (CSS, JS, fonty, obrazki), serwowane przez backend.
+
+## Wymagania
+
+- **Node.js 22.9+** (testowane na 24.11). Wbudowany `node:sqlite` i `--env-file-if-exists`.
+- Nic więcej — baza to plik SQLite tworzony automatycznie.
+
+## Uruchomienie od zera
+
+Dwa terminale.
+
+**1. Backend** (strona publiczna + API) → http://localhost:3000
+
+```bash
+cd server
+npm install
+cp .env.example .env      # opcjonalnie: PORT, SESSION_SECRET, DB_PATH, UPLOAD_DIR
+npm run seed              # tworzy bazę server/db/cms.sqlite z przykładową treścią (można uruchamiać wielokrotnie)
+npm start
+```
+
+**2. Panel** → http://localhost:4321
+
+```bash
+cd tabler
+npm install
+npm run dev
+```
+
+Panel w trybie dev przekazuje `/api` i `/uploads` do backendu na porcie 3000 (proxy Vite).
+
+### Konta z seeda
+
+| E-mail | Hasło |
+|---|---|
+| `admin@traveland.com` | `admin123` |
+| `basia@traveland.com` | `basia123` |
+
+Hasło zmienisz w panelu: **Settings → Account**. Oba konta mają te same uprawnienia (projekt nie ma ról).
+
+## Co umie CMS
+
+| Obszar | Panel | Strona publiczna |
+|---|---|---|
+| Logowanie / wylogowanie | `/login`; każda inna strona panelu bez sesji → `/login` | — |
+| Wpisy na blogu | `/pages/blog`: lista, szkic / publikacja, data publikacji (przyszła = zaplanowany), kategoria, edytor treści, zdjęcie z uploadem, usuwanie | `/blog`, `/post/:id`, 3 najnowsze na `/` |
+| Strony własne | `/pages` → *Add page*: tytuł, slug, treść, szkic/publikacja, sekcje z kafelkami, kolejność sekcji (drag & drop) | `/page/:slug` (stare `/p/:slug` przekierowują) |
+| Strony szablonu | Home (hero), About, Services, Packages, Gallery, Blog, Contact — teksty, obrazki i kafelki (dodawanie, edycja, kolejność, ukrywanie, usuwanie) | `/`, `/about`, `/services`, `/packages`, `/gallery`, `/contact` (także `*.html`) |
+| Biblioteka mediów | `/media`: upload (JPG/PNG/WebP/GIF, do 10 MB), podgląd, kopiowanie URL, usuwanie (razem z plikiem) | `/uploads/...` |
+| Menu | `/menu`: nagłówek i stopka, drag & drop, ukrywanie, zmiana etykiety i linku | nawigacja na wszystkich stronach |
+| Wiadomości | `/messages`: lista, przeczytane / nieprzeczytane, odpowiedź (mailto), usuwanie | formularz kontaktowy (`/` i `/contact`) |
+| Newsletter | `/subscribers`: lista, usuwanie | formularz w stopce strony głównej |
+| Ustawienia | `/settings`: nazwa strony, tagline, stopka, logo, kolor akcentu; zmiana hasła | wszystkie strony |
+| Dziennik zmian | `/activity` | — |
+| Reset hasła | `/forgot-password` → link resetu **pokazywany na ekranie** (nie ma wysyłki maili) | — |
+
+## Testy i kontrola jakości
+
+```bash
+cd server
+npm test        # testy API i całego przepływu (node:test, tymczasowa baza)
+npm run lint    # ESLint
+
+cd tabler
+npm run lint    # astro check (TypeScript)
+npm run build
+```
+
+## Uruchomienie wersji zbudowanej (produkcyjnej)
+
+```bash
+cd server && npm ci --omit=dev && npm run seed && npm start      # .env: PORT, SESSION_SECRET
+cd tabler && npm ci && npm run build && npm start                # .env: PORT, API_URL, PUBLIC_SITE_URL
+```
+
+Zbudowany panel sam przekazuje `/api` i `/uploads` do `API_URL`, więc działa bez dodatkowego proxy.
+Projekt **nie był przygotowywany do wystawienia w internecie** — przed publicznym wdrożeniem trzeba zamknąć problemy bezpieczeństwa opisane w `AUDIT.md` (sekcja „Czego nie zrobiono”).
 
 ## Struktura
 
 ```
-cmsik/
-├── traveland/              # statyczny szablon TraveLand (HTML/CSS/JS) — niezmieniony
-├── tabler/                 # panel administracyjny (Astro + Tailwind v4)
-│   ├── astro.config.mjs    # proxy /api i /uploads do Express
-│   ├── src/scripts/ui.ts   # submit handler obsługuje data-api (fetch do Express)
-│   ├── src/layouts/AdminLayout.astro    # ← auth check + logout + rozszerzony sidebar
-│   ├── src/pages/
-│   │   ├── index.astro                  # ← dashboard: real stats z /api/stats
-│   │   ├── login.astro                  # ← auto-redirect jeśli zalogowany
-│   │   ├── messages.astro               # ← NOWY: skrzynka wiadomości
-│   │   ├── subscribers.astro            # ← NOWY: lista subskrybentów
-│   │   ├── menu.astro                   # ← NOWY: zarządzanie menu z drag&drop
-│   │   ├── static-pages.astro           # ← NOWY: lista stron statycznych
-│   │   ├── static-pages/new.astro       # ← NOWY: formularz nowej strony
-│   │   ├── static-pages/[id].astro      # ← NOWY: edycja strony statycznej
-│   │   ├── settings.astro               # ← prefill z API + data-api
-│   │   └── pages/
-│   │       ├── home.astro               # ← prefill z API + data-api="/api/home"
-│   │       └── blog/
-│   │           ├── index.astro          # ← lista postów fetchowana z API
-│   │           ├── new.astro            # ← data-api="/api/posts"
-│   │           └── [id].astro           # ← data-api="/api/posts/:id"
-│   ├── src/components/
-│   │   ├── EditorShell.astro            # ← props api/method przekazywane do form
-│   │   └── PostForm.astro               # ← przepisany: pola zgodne z API
-│   └── src/data/site.ts                 # dane demo dla sekcji panelu jeszcze nie podpiętych
-└── server/                 # Express + SQLite backend
-    ├── server.js
-    ├── db.js
-    ├── schema.sql          # 12 tabel
-    ├── seed.js             # 2 adminów, 7 stron, 5 sekcji, 8 komponentów, 12 menu items, 3 posty
-    ├── middleware/{auth,upload}.js
-    ├── routes/
-    │   ├── auth.js         # login, logout, me
-    │   ├── api.js          # ← rozbudowany: pełny CRUD postów, menu, stron statycznych, media
-    │   └── public.js       # /, /post/:id, /p/:slug, /contact, /newsletter
-    └── views/public/{index,post,static}.ejs
+server/
+  app.js              # konfiguracja Express (sesje, parsery, routing, statyki)
+  server.js           # start HTTP
+  db.js               # połączenie SQLite, schemat, helpery zapytań
+  schema.sql          # tabele (CREATE IF NOT EXISTS)
+  seed.js             # przykładowa treść i konta
+  middleware/         # auth (sesja), upload (multer, tylko obrazki)
+  routes/auth.js      # login, logout, me, zmiana i reset hasła
+  routes/api.js       # API panelu
+  routes/public.js    # strona publiczna (EJS) + formularze kontakt/newsletter
+  views/public/       # szablony EJS
+  test/               # testy node:test
+tabler/src/
+  middleware.ts       # wymaga zalogowania na stronach panelu
+  lib/api.ts          # pobieranie danych z API w SSR (z cookie sesji)
+  lib/proxy.ts        # proxy /api i /uploads w zbudowanym panelu
+  scripts/ui.ts       # formularze → JSON, usuwanie z potwierdzeniem, upload obrazków, zakładki
+  pages/              # każdy plik = adres w panelu
 ```
 
-## Uruchomienie
+## Licencja szablonu
 
-Wymagany **Node.js 22+**.
-
-### 1. Backend
-
-```bash
-cd cmsik/server
-npm install
-npm run seed     # tworzy bazę z domyślnymi danymi
-npm start        # → http://localhost:3000
-```
-
-### 2. Panel
-
-W drugim terminalu:
-
-```bash
-cd cmsik/tabler
-npm install
-npm run dev      # → http://localhost:4321
-```
-
-### 3. Logowanie
-
-Otwórz **http://localhost:4321/login**:
-
-- `admin@traveland.com` / `admin123`
-- `editor@traveland.com` / `editor123`
-
-Jeśli nie jesteś zalogowany, każda strona panelu przekierowuje automatycznie na `/login`. Po zalogowaniu dashboard pokazuje realne statystyki z bazy.
-
-## Co działa w fazie 2
-
-| Funkcja | Endpoint | Status |
-|---|---|---|
-| **Auth check (auto-redirect)** | client-side `GET /api/auth/me` | ✅ |
-| **Logout** | `POST /api/auth/logout` | ✅ |
-| **Dashboard z real stats** | `GET /api/stats` + `GET /api/posts/list` | ✅ |
-| **CRUD postów** | `GET/POST/PUT/DELETE /api/posts[/:id]` | ✅ |
-| **Lista postów w panelu** | fetch z API, delete z potwierdzeniem | ✅ |
-| **Formularz new/edit post** | prefill z API + submit do API | ✅ |
-| **CRUD stron statycznych** | `GET/POST/PUT/DELETE /api/static-pages[/:id]` | ✅ |
-| **Publiczna strona statyczna /p/:slug** | render EJS z bazy | ✅ |
-| **Zarządzanie menu (CRUD)** | `POST/PUT/DELETE /api/menu/items[/:id]` | ✅ |
-| **Drag&drop reorder menu** | `PUT /api/menu/reorder` | ✅ |
-| **Hide/show menu items** | checkbox → PUT is_visible | ✅ |
-| **Edycja etykiet i URL inline** | input + debounce auto-save | ✅ |
-| **Skrzynka wiadomości** | `GET/PATCH/DELETE /api/messages[/:id]` | ✅ |
-| **Oznacz jako przeczytane** | `PATCH /api/messages/:id/read` | ✅ |
-| **Odpowiedź mailto** | `mailto:?subject=&body=` | ✅ |
-| **Lista subskrybentów** | `GET/DELETE /api/subscribers[/:id]` | ✅ |
-| **Media upload** | `POST /api/media` (multer) | ✅ API gotowe |
-| **Wszystko z fazy 1** | logowanie, hero, settings, formularz kontaktowy, newsletter, render EJS | ✅ |
-
-## Co jest jeszcze w trybie demo
-
-| Funkcja | Status |
-|---|---|
-| Edytor sekcji About / Services / Blog / Contact (treść na home) | demo (API `PUT /api/sections/:slug` gotowe) |
-| Edytor kafelków Packages i Gallery | demo |
-| Media library UI | demo (API upload gotowe) |
-| Kafelki z PgUp/PgDn + auto-renumeracja co 10 | demo |
-| Reset hasła | odłożony (schema `password_resets` gotowa) |
-| Activity log | demo (statyczne dane z site.ts) |
-
-## Endpointy API (pełna lista)
-
-### Auth
-- `POST /api/auth/login` — logowanie, zwraca cookie sesji
-- `POST /api/auth/logout` — wylogowanie
-- `GET /api/auth/me` — aktualny użytkownik
-
-### Settings
-- `GET /api/settings` — wszystkie ustawienia key→value
-- `PUT /api/settings` — aktualizacja (dowolne klucze)
-
-### Home editor
-- `GET /api/home` — hero z DB (płaskie pola)
-- `PUT /api/home` — zapis hero
-
-### Posts
-- `GET /api/posts` — lista (stara wersja, bez kategorii)
-- `GET /api/posts/list` — lista z kategorią i datą
-- `GET /api/posts/:id` — pełny post
-- `POST /api/posts` — tworzenie
-- `PUT /api/posts/:id` — aktualizacja
-- `DELETE /api/posts/:id` — usuwanie
-- `GET /api/post-categories` — lista kategorii
-
-### Pages
-- `GET /api/pages` — lista stron systemowych (home, about, services, ...)
-- `GET /api/sections/:slug` — sekcje dla strony
-- `PUT /api/sections/:slug` — aktualizacja wielu sekcji
-- `PUT /api/section/:id` — aktualizacja jednej sekcji
-- `PUT /api/component/:id` — aktualizacja komponentu (kafelek)
-
-### Menu
-- `GET /api/menu` — menu publiczne (tylko widoczne)
-- `GET /api/menu/all` — wszystkie itemy (do panelu)
-- `POST /api/menu/items` — dodaj
-- `PUT /api/menu/items/:id` — edytuj (label, url, position, is_visible)
-- `DELETE /api/menu/items/:id` — usuń
-- `PUT /api/menu/reorder` — zmiana kolejności `{ menu, ids: [] }`
-
-### Static pages (/p/:slug)
-- `GET /api/static-pages` — lista
-- `POST /api/static-pages` — utwórz
-- `PUT /api/static-pages/:id` — edytuj
-- `DELETE /api/static-pages/:id` — usuń (nie pozwala usuwać stron systemowych)
-
-### Messages
-- `GET /api/messages` — lista
-- `PATCH /api/messages/:id/read` — oznacz przeczytane `{ is_read: bool }`
-- `DELETE /api/messages/:id` — usuń
-- `POST /contact` — formularz publiczny
-
-### Subscribers
-- `GET /api/subscribers` — lista
-- `DELETE /api/subscribers/:id` — usuń
-- `POST /newsletter` — formularz publiczny
-
-### Media
-- `GET /api/media` — lista
-- `POST /api/media` — upload (multipart, pole `file`)
-- `DELETE /api/media/:id` — usuń
-
-### Stats
-- `GET /api/stats` — liczniki dla dashboardu
-
-## Baza danych
-
-12 tabel: `users`, `password_resets`, `settings`, `section_categories`, `component_categories`, `post_categories`, `menu_items`, `pages`, `sections`, `components`, `posts`, `contact_messages`, `newsletter_subscribers`, `media`.
-
-Sekcja About jest **rekordem współdzielonym**: ten sam rekord w `sections` renderowany na home i (docelowo) na landing page About.
-
-## Następne kroki (faza 3)
-
-1. Edytor sekcji About / Services / Blog / Contact (PUT `/api/sections/:slug` — endpoint gotowy).
-2. Edytor kafelków Packages i Gallery (z PgUp/PgDn + auto-renumeracja co 10).
-3. Media library UI (upload + galeria + wybór obrazka w polach obrazkowych).
-4. Activity log (real events zamiast statycznych danych).
-5. Reset hasła (token + expires_at — schema gotowa).
-
-## Licencja
-
-Szablon TraveLand: free lite, UIdeck — zakaz używania komercyjnego, zakaz usuwania stopki.
+TraveLand: free lite, UIdeck — zakaz użycia komercyjnego i usuwania stopki (`traveland/license.txt`).

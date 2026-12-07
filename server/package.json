@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --experimental-sqlite server.js",
-    "dev": "node --experimental-sqlite --watch server.js",
-    "seed": "node --experimental-sqlite seed.js",
+    "start": "node --env-file-if-exists=.env --experimental-sqlite server.js",
+    "dev": "node --env-file-if-exists=.env --experimental-sqlite --watch server.js",
+    "seed": "node --env-file-if-exists=.env --experimental-sqlite seed.js",
     "test": "node --experimental-sqlite --test --test-concurrency=1 test/*.test.js",
     "lint": "eslint ."
   },
