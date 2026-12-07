@@ -4,17 +4,10 @@ import PageHeader from "../components/PageHeader.astro";
 import Icon from "../components/Icon.astro";
 import StatusBadge from "../components/StatusBadge.astro";
 
-// Pobierz statystyki i ostatnie posty z API
-let stats: any = { posts: 0, published_posts: 0, drafts: 0, pages: 0, messages: 0, unread_messages: 0, subscribers: 0, media: 0 };
-let recentPosts: any[] = [];
-try {
-  const r1 = await fetch("http://localhost:3000/api/stats");
-  if (r1.ok) stats = await r1.json();
-} catch {}
-try {
-  const r2 = await fetch("http://localhost:3000/api/posts/list");
-  if (r2.ok) recentPosts = (await r2.json()).slice(0, 5);
-} catch {}
+import { api } from "../lib/api";
+
+const [stats, posts] = await Promise.all([api(Astro, "/api/stats"), api(Astro, "/api/posts/list")]);
+const recentPosts: any[] = posts.slice(0, 5);
 
 const statCards = [
   { label: "Posts", value: stats.posts, note: `${stats.published_posts} published, ${stats.drafts} drafts`, icon: "file", href: "/pages/blog" },
@@ -147,8 +140,4 @@ const quick = [
     </div>
   </section>
 
-  <div class="border-accent/20 bg-accent/5 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3.5 text-[11px] text-[#9eb6c5]">
-    <Icon name="sparkles" class="text-accent-soft size-4 shrink-0" />
-    <span><strong class="text-[#c4d7e2]">Phase 2 demo.</strong> Posts, menu, messages, subscribers are now wired to the backend. Other editors still in demo mode.</span>
-  </div>
 </AdminLayout>

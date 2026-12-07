@@ -3,26 +3,24 @@ import AdminLayout from "../layouts/AdminLayout.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Card from "../components/Card.astro";
 import Field from "../components/Field.astro";
-import Toggle from "../components/Toggle.astro";
 import ImageField from "../components/ImageField.astro";
 import Icon from "../components/Icon.astro";
+import { api } from "../lib/api";
 
-// Prefill z API (jeśli Express działa)
-let s: Record<string, string> = {};
-try {
-  const r = await fetch("http://localhost:3000/api/settings");
-  if (r.ok) s = await r.json();
-} catch {}
+const s: Record<string, string> = await api(Astro, "/api/settings");
+const user = Astro.locals.user;
+const tabs = [
+  ["general", "General"],
+  ["account", "Account"],
+];
 ---
 
 <AdminLayout title="Settings" crumbs={[{ label: "Settings" }]}>
-  <form data-demo="Settings saved" data-api="/api/settings" data-method="PUT" data-tabs>
-    <PageHeader eyebrow="Workspace" title="Settings" description="Site-wide options and your account.">
-      <button slot="actions" type="submit" class="btn btn-primary"><Icon name="check" class="size-3.5" /> Save changes</button>
-    </PageHeader>
+  <div data-tabs>
+    <PageHeader eyebrow="Workspace" title="Settings" description="Site-wide options and your account." />
 
     <div role="tablist" class="border-line mb-5 flex gap-1 overflow-x-auto border-b">
-      {[["general", "General"], ["branding", "Branding"], ["account", "Account"]].map(([id, label], i) => (
+      {tabs.map(([id, label], i) => (
         <button
           type="button"
           role="tab"
@@ -35,27 +33,14 @@ try {
       ))}
     </div>
 
-    <div data-panel="general" class="grid max-w-3xl gap-5">
+    <form data-panel="general" data-api="/api/settings" data-method="PUT" class="grid max-w-3xl gap-5">
       <Card title="Website">
-        <Field label="Site name" name="site_name" value={s.site_name || "Traveland"} />
-        <Field label="Tagline" name="tagline" value={s.tagline || "Handcrafted journeys across Europe"} />
-        <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="Default language" name="language" options={["English", "Polski", "Deutsch"]} />
-          <Field label="Time zone" name="timezone" options={["Europe/Warsaw", "Europe/London", "Europe/Berlin"]} />
-        </div>
+        <Field label="Site name" name="site_name" value={s.site_name ?? ""} required />
+        <Field label="Tagline" name="tagline" value={s.tagline ?? ""} hint="Shown in the browser title of the homepage" />
+        <Field label="Footer text" name="footer_text" rows={3} value={s.footer_text ?? ""} />
       </Card>
-      <Card title="Analytics & tracking">
-        <Field label="Google Analytics ID" name="ga" placeholder="G-XXXXXXXXXX" />
-        <Toggle label="Maintenance mode" name="maintenance" description="Visitors will see a ‘coming soon’ page" />
-      </Card>
-    </div>
-
-    <div data-panel="branding" hidden class="grid max-w-3xl gap-5">
-      <Card title="Logo & icons">
-        <ImageField label="Logo" name="logo" hint="SVG or PNG with transparent background" />
-        <ImageField label="Favicon" name="favicon" hint="Square, at least 64 × 64 px" />
-      </Card>
-      <Card title="Brand colour">
+      <Card title="Branding">
+        <ImageField label="Logo" name="logo_url" value={s.logo_url ?? ""} hint="SVG or PNG with transparent background" />
         <label class="block">
           <span class="label">Accent colour</span>
           <span class="flex items-center gap-3">
@@ -64,26 +49,29 @@ try {
           </span>
         </label>
       </Card>
-    </div>
+      <div>
+        <button type="submit" class="btn btn-primary"><Icon name="check" class="size-3.5" /> Save settings</button>
+      </div>
+    </form>
 
-    <div data-panel="account" hidden class="grid max-w-3xl gap-5">
-      <Card title="Profile">
-        <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name" name="name" value="Administrator" />
-          <Field label="Email" name="email" type="email" value="admin@traveland.com" />
+    <form data-panel="account" hidden data-api="/api/auth/password" data-method="POST" data-reset class="grid max-w-3xl gap-5">
+      <Card title="Your account">
+        <div class="grid gap-1 text-[13px]">
+          <div><span class="text-muted">Name:</span> {user.display_name ?? "—"}</div>
+          <div><span class="text-muted">Email:</span> {user.email}</div>
+          <div><span class="text-muted">Last sign-in:</span> {user.last_login_at ?? "—"}</div>
         </div>
       </Card>
       <Card title="Change password">
-        <Field label="Current password" name="pw_current" type="password" />
+        <Field label="Current password" name="current_password" type="password" required />
         <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="New password" name="pw_new" type="password" />
-          <Field label="Repeat new password" name="pw_repeat" type="password" />
+          <Field label="New password" name="new_password" type="password" required hint="At least 8 characters" />
+          <Field label="Repeat new password" name="repeat_password" type="password" required />
         </div>
       </Card>
-      <Card title="Notifications">
-        <Toggle label="Email me when a draft is waiting" name="n_draft" checked />
-        <Toggle label="Weekly activity summary" name="n_weekly" />
-      </Card>
-    </div>
-  </form>
+      <div>
+        <button type="submit" class="btn btn-primary"><Icon name="check" class="size-3.5" /> Change password</button>
+      </div>
+    </form>
+  </div>
 </AdminLayout>

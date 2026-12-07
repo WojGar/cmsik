@@ -2,87 +2,28 @@
 import EditorShell from "../../components/EditorShell.astro";
 import Card from "../../components/Card.astro";
 import Field from "../../components/Field.astro";
-import Toggle from "../../components/Toggle.astro";
 import ImageField from "../../components/ImageField.astro";
-import Repeater from "../../components/Repeater.astro";
-import { packages } from "../../data/site";
+import { api, PUBLIC_SITE_URL } from "../../lib/api";
 
-const icons = ["Compass", "Shield", "Heart", "Map", "Star", "Sun"];
-
-// Prefill formularza aktualnymi danymi z API (jeśli Express działa)
-let hero = { hero_title: "", hero_subtitle: "", cta_label: "", cta_link: "" };
-try {
-  const r = await fetch("http://localhost:3000/api/home");
-  if (r.ok) hero = await r.json();
-} catch {}
+const hero = await api(Astro, "/api/home");
 ---
 
 <EditorShell
   title="Home"
-  description="Hero, highlights and featured packages shown on your homepage."
+  description="The hero shown at the top of your homepage. Other homepage sections are edited on their own pages (About, Services, Packages, Blog, Contact)."
   crumbs={[{ label: "Pages", href: "/pages" }, { label: "Home" }]}
-  status="Published"
-  updated="Today, 09:15 AM"
-  urlPrefix="traveland.com"
-  seoTitle="Traveland – Handcrafted journeys across Europe"
-  seoDesc="Discover curated travel packages, small-group tours and tailor-made trips across Europe with Traveland."
   api="/api/home"
-  method="PUT"
+  updated={hero.updated_at?.slice(0, 16)}
+  previewUrl={PUBLIC_SITE_URL}
 >
   <Card title="Hero section" subtitle="The first thing visitors see">
-    <Field label="Headline" name="hero_title" value={hero.hero_title || "Travel that feels like a story"} max={70} />
-    <Field label="Subheading" name="hero_subtitle" rows={3} value={hero.hero_subtitle || "Handcrafted journeys across Europe — small groups, local guides and time to simply enjoy the view."} max={180} />
+    <Field label="Headline" name="hero_title" value={hero.hero_title} max={70} />
+    <Field label="Highlighted word" name="hero_highlight" value={hero.hero_highlight} hint="Shown after the headline in the accent colour" />
+    <Field label="Subheading" name="hero_subtitle" rows={3} value={hero.hero_subtitle} max={180} />
     <div class="grid gap-4 sm:grid-cols-2">
-      <Field label="Primary button label" name="cta_label" value={hero.cta_label || "Explore packages"} />
-      <Field label="Primary button link" name="cta_link" value={hero.cta_link || "/packages"} />
-      <Field label="Secondary button label" name="cta2_label" value="Talk to us" />
-      <Field label="Secondary button link" name="cta2_link" value="/contact" />
+      <Field label="Button label" name="cta_label" value={hero.cta_label} />
+      <Field label="Button link" name="cta_link" value={hero.cta_link} />
     </div>
-    <ImageField label="Background image" name="hero_image" hint="Recommended 2400 × 1200 px" />
+    <ImageField label="Background image" name="hero_image" value={hero.hero_image} hint="Recommended 2400 × 1200 px" />
   </Card>
-
-  <Card title="Highlights" subtitle="Short selling points displayed under the hero">
-    <Repeater
-      addLabel="Add highlight"
-      prefill={[
-        { icon: "Compass", title: "Local expert guides", text: "Every trip is led by someone who knows the region by heart." },
-        { icon: "Shield", title: "Flexible bookings", text: "Change your dates up to 14 days before departure." },
-        { icon: "Heart", title: "Small groups", text: "Never more than 12 travellers, so every trip feels personal." },
-      ]}
-    >
-      <div class="grid gap-3 sm:grid-cols-[140px_1fr]">
-        <Field label="Icon" name="highlights[icon]" options={icons} />
-        <Field label="Title" name="highlights[title]" placeholder="e.g. Local expert guides" />
-      </div>
-      <Field label="Description" name="highlights[text]" rows={2} />
-    </Repeater>
-  </Card>
-
-  <Card title="Featured packages" subtitle="Choose which offers appear on the homepage">
-    <div class="grid gap-2">
-      {packages.map((p, i) => (
-        <label class="border-line bg-panel2 hover:border-accent/50 flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition">
-          <input type="checkbox" name="featured[]" value={p.id} checked={i < 3} class="accent-[#36c6c0] size-4" />
-          <span class="min-w-0 flex-1">
-            <span class="block text-[13px] font-semibold">{p.name}</span>
-            <span class="hint">{p.destination} · {p.days} days · from €{p.price}</span>
-          </span>
-        </label>
-      ))}
-    </div>
-  </Card>
-
-  <Card title="Newsletter block">
-    <Toggle label="Show newsletter signup" name="newsletter_on" description="Displayed above the footer" checked />
-    <Field label="Heading" name="newsletter_title" value="Get travel ideas in your inbox" />
-    <Field label="Button label" name="newsletter_button" value="Subscribe" />
-  </Card>
-
-  <Fragment slot="settings">
-    <Card title="Homepage settings">
-      <Toggle label="Show testimonials" name="show_testimonials" checked />
-      <Toggle label="Show latest blog posts" name="show_posts" checked />
-      <Field label="Number of blog posts" name="posts_count" type="number" value="3" />
-    </Card>
-  </Fragment>
 </EditorShell>

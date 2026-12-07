@@ -2,38 +2,50 @@
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import PageHeader from "../../../components/PageHeader.astro";
 import Card from "../../../components/Card.astro";
+import Field from "../../../components/Field.astro";
+import RichText from "../../../components/RichText.astro";
 import Icon from "../../../components/Icon.astro";
+import { apiOrNull, PUBLIC_SITE_URL } from "../../../lib/api";
 
-const slug = Astro.params.slug;
+const data = await apiOrNull(Astro, `/api/pages/${encodeURIComponent(Astro.params.slug ?? "")}/sections`);
+if (!data) return Astro.redirect("/pages");
+const { page, sections } = data;
 
-// Pobierz stronę + wszystkie sekcje z API
-let page: any = null;
-let sections: any[] = [];
-try {
-  const r = await fetch(`http://localhost:3000/api/pages/${slug}/sections`);
-  if (r.ok) {
-    const data = await r.json();
-    page = data.page;
-    sections = data.sections;
-  }
-} catch {}
-
-if (!page) {
-  return Astro.redirect("/pages");
-}
-
-const layoutLabels = { full: "Full width", image_left: "Image left" };
+const layoutLabels: Record<string, string> = { full: "Full width", image_left: "Image left" };
 ---
 
 <AdminLayout title={page.title} crumbs={[{ label: "Pages", href: "/pages" }, { label: page.title }]}>
   <PageHeader eyebrow="Page builder" title={page.title} description={`${sections.length} sections · drag to reorder · click to edit`}>
     <div slot="actions" class="flex gap-2">
-      <a href={`http://localhost:3000/page/${page.slug}`} target="_blank" class="btn"><Icon name="external" class="size-3.5" /> View page</a>
+      {page.is_published && <a href={`${PUBLIC_SITE_URL}/page/${page.slug}`} target="_blank" class="btn"><Icon name="external" class="size-3.5" /> View page</a>}
+      {!page.is_system && (
+        <button type="button" class="btn hover:!text-danger" data-confirm={`page "${page.title}"`} data-delete-url={`/api/pages/${page.id}`} data-delete-redirect="/pages">
+          <Icon name="trash" class="size-3.5" /> Delete page
+        </button>
+      )}
       <button type="button" class="btn btn-primary" id="add-section-btn" data-page-id={page.id}>
         <Icon name="plus" class="size-3.5" /> Add section
       </button>
     </div>
   </PageHeader>
+
+  {
+    !page.is_system && (
+      <form data-api={`/api/pages/${page.id}`} data-method="PUT" class="mb-5 grid gap-5">
+        <Card title="Page details">
+          <div class="grid gap-4 sm:grid-cols-[1fr_1fr_180px]">
+            <Field label="Title" name="title" value={page.title} required />
+            <Field label="URL slug" name="slug" value={page.slug} hint={`Public URL: /page/${page.slug}`} />
+            <Field label="Status" name="status" value={page.is_published ? "Published" : "Draft"} options={["Draft", "Published"]} />
+          </div>
+          <RichText label="Page content" name="description" value={page.description ?? ""} minHeight="160px" />
+          <div>
+            <button type="submit" class="btn btn-primary"><Icon name="check" class="size-3.5" /> Save page</button>
+          </div>
+        </Card>
+      </form>
+    )
+  }
 
   <div class="grid gap-3" id="sections-list" data-page-slug={page.slug}>
     {sections.length === 0 ? (
@@ -72,7 +84,7 @@ const layoutLabels = { full: "Full width", image_left: "Image left" };
             <a href={`/pages/section/${s.id}`} class="icon-btn" title="Edit section">
               <Icon name="pencil" class="size-4" />
             </a>
-            <button type="button" class="icon-btn hover:!text-danger" data-section-delete data-section-id={s.id} data-confirm={`section "${s.heading || 'untitled'}"`}>
+            <button type="button" class="icon-btn hover:!text-danger" data-delete-url={`/api/section/${s.id}`} data-confirm={`section "${s.heading || 'untitled'}"`}>
               <Icon name="trash" class="size-4" />
             </button>
           </div>
@@ -88,90 +100,61 @@ const layoutLabels = { full: "Full width", image_left: "Image left" };
 </AdminLayout>
 
 <script>
-  // --- Add section ---
-  async function addSection(pageId) {
-    try {
-      const r = await fetch("/api/sections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page_id: Number(pageId), heading: "New section", layout: "full" }),
-        credentials: "include",
-      });
-      const data = await r.json();
-      if (data.redirect) location.href = data.redirect;
-    } catch (err) { alert("Error: " + err.message); }
-  }
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("#add-section-btn, #add-section-btn-empty");
-    if (btn) addSection(btn.dataset.pageId);
-  });
+  import { apiFetch, showError, toast } from "../../../scripts/toast";
 
-  // --- Delete section ---
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-section-delete]");
+  // --- Add section ---
+  document.addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("#add-section-btn, #add-section-btn-empty");
     if (!btn) return;
-    const id = btn.dataset.sectionId;
-    const okBtn = document.querySelector("[data-confirm-ok]");
-    if (okBtn) {
-      okBtn.addEventListener("click", async () => {
-        try {
-          await fetch(`/api/section/${id}`, { method: "DELETE", credentials: "include" });
-          location.reload();
-        } catch (err) { alert("Error: " + err.message); }
-      }, { once: true });
+    try {
+      const data = await apiFetch("/api/sections", "POST", { page_id: Number(btn.dataset.pageId), heading: "New section", layout: "full" });
+      location.href = data.redirect;
+    } catch (err) {
+      showError(err);
     }
   });
 
   // --- Toggle visibility ---
   document.addEventListener("change", async (e) => {
-    const cb = e.target.closest("[data-section-visible]");
+    const cb = (e.target as HTMLElement).closest<HTMLInputElement>("[data-section-visible]");
     if (!cb) return;
-    const id = cb.dataset.sectionId;
     try {
-      await fetch(`/api/section/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_visible: cb.checked }),
-        credentials: "include",
-      });
-    } catch {}
+      await apiFetch(`/api/section/${cb.dataset.sectionId}`, "PUT", { is_visible: cb.checked });
+      toast(cb.checked ? "Section shown" : "Section hidden");
+    } catch (err) {
+      showError(err);
+    }
   });
 
   // --- Drag & drop reorder ---
-  let dragSrc = null;
-  const list = document.getElementById("sections-list");
-  if (list) {
-    list.addEventListener("dragstart", (e) => {
-      const item = e.target.closest("[data-section-id]");
-      if (!item) return;
-      dragSrc = item;
-      item.style.opacity = "0.4";
-    });
-    list.addEventListener("dragend", () => {
-      if (dragSrc) dragSrc.style.opacity = "1";
-      dragSrc = null;
-    });
-    list.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      const target = e.target.closest("[data-section-id]");
-      if (!target || !dragSrc || target === dragSrc) return;
-      const rect = target.getBoundingClientRect();
-      const after = e.clientY > rect.top + rect.height / 2;
-      if (after) target.after(dragSrc);
-      else target.before(dragSrc);
-    });
-    list.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      const slug = list.dataset.pageSlug;
-      const ids = Array.from(list.querySelectorAll("[data-section-id]")).map((el) => Number(el.dataset.sectionId));
-      try {
-        await fetch(`/api/pages/${slug}/sections/reorder`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids }),
-          credentials: "include",
-        });
-      } catch {}
-    });
-  }
+  let dragSrc: HTMLElement | null = null;
+  const list = document.getElementById("sections-list")!;
+  list.addEventListener("dragstart", (e) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>("[draggable][data-section-id]");
+    if (!item) return;
+    dragSrc = item;
+    item.style.opacity = "0.4";
+  });
+  list.addEventListener("dragend", () => {
+    if (dragSrc) dragSrc.style.opacity = "1";
+    dragSrc = null;
+  });
+  list.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const target = (e.target as HTMLElement).closest<HTMLElement>("[draggable][data-section-id]");
+    if (!target || !dragSrc || target === dragSrc) return;
+    const rect = target.getBoundingClientRect();
+    if (e.clientY > rect.top + rect.height / 2) target.after(dragSrc);
+    else target.before(dragSrc);
+  });
+  list.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    const ids = Array.from(list.querySelectorAll<HTMLElement>("[draggable][data-section-id]")).map((el) => Number(el.dataset.sectionId));
+    try {
+      await apiFetch(`/api/pages/${list.dataset.pageSlug}/sections/reorder`, "PUT", { ids });
+      toast("Order saved");
+    } catch (err) {
+      showError(err);
+    }
+  });
 </script>

@@ -5,33 +5,22 @@ import Card from "../../components/Card.astro";
 import FilterBar from "../../components/FilterBar.astro";
 import StatusBadge from "../../components/StatusBadge.astro";
 import Icon from "../../components/Icon.astro";
+import { api, PUBLIC_SITE_URL } from "../../lib/api";
 
-// System pages (zawsze istnieją w bazie)
-const systemPages = [
-  { name: "Home", slug: "home", icon: "home" },
-  { name: "About", slug: "about", icon: "info" },
-  { name: "Services", slug: "services", icon: "sparkles" },
-  { name: "Packages", slug: "packages", icon: "plane" },
-  { name: "Gallery", slug: "gallery", icon: "image" },
-  { name: "Blog", slug: "blog", icon: "file" },
-  { name: "Contact", slug: "contact", icon: "mail" },
-];
-
-// Pobierz statyczne strony z API
-let staticPages: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/static-pages");
-  if (r.ok) staticPages = await r.json();
-} catch {}
-
-const allPages = [
-  ...systemPages.map((p) => ({ ...p, status: "Published", is_system: true, updated: "—" })),
-  ...staticPages.map((p) => ({ name: p.title, slug: p.slug, icon: "file", status: p.is_published ? "Published" : "Draft", is_system: false, updated: p.updated_at?.slice(0, 10) ?? "—", id: p.id })),
-];
+const SYSTEM_ICONS: Record<string, string> = {
+  home: "home", about: "info", services: "sparkles", packages: "plane", gallery: "image", blog: "file", contact: "mail",
+};
+const pages = (await api(Astro, "/api/pages")).map((p: any) => ({
+  ...p,
+  icon: SYSTEM_ICONS[p.slug] ?? "file",
+  status: p.is_published ? "Published" : "Draft",
+  editUrl: p.is_system ? `/pages/${p.slug}` : `/pages/edit/${p.slug}`,
+  publicUrl: p.slug === "home" ? "/" : p.is_system ? `/${p.slug}` : `/page/${p.slug}`,
+}));
 ---
 
 <AdminLayout title="Pages" crumbs={[{ label: "Pages" }]}>
-  <PageHeader eyebrow="Content" title="Pages" description="All sections of your website in one place.">
+  <PageHeader eyebrow="Content" title="Pages" description="Template pages and your own pages built from sections.">
     <a slot="actions" href="/pages/new" class="btn btn-primary"><Icon name="plus" class="size-3.5" /> Add page</a>
   </PageHeader>
 
@@ -51,29 +40,24 @@ const allPages = [
             </tr>
           </thead>
           <tbody>
-            {allPages.map((p) => (
-              <tr data-row data-text={p.name.toLowerCase()} data-status={p.status} class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02]">
+            {pages.map((p: any) => (
+              <tr data-row data-text={p.title.toLowerCase()} data-status={p.status} class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02]">
                 <td class="td">
-                  <a href={p.is_system ? `/pages/${p.slug}` : `/static-pages/${p.id}`} class="flex items-center gap-3 font-semibold hover:text-accent-soft">
+                  <a href={p.editUrl} class="hover:text-accent-soft flex items-center gap-3 font-semibold">
                     <span class="grid size-8 place-items-center rounded-lg bg-[#1b2b40] text-[#9eb4ca]"><Icon name={p.icon} class="size-4" /></span>
-                    {p.name}
+                    {p.title}
                   </a>
                 </td>
-                <td class="td text-muted">
-                  {p.slug === "home" ? "/" : p.is_system ? `/${p.slug}.html` : `/p/${p.slug}`}
-                </td>
-                <td class="td text-muted">
-                  {p.is_system ? "System" : "Custom"}
-                </td>
+                <td class="td text-muted">{p.publicUrl}</td>
+                <td class="td text-muted">{p.is_system ? "Template" : `Custom · ${p.section_count} sections`}</td>
                 <td class="td"><StatusBadge status={p.status} /></td>
-                <td class="td text-muted">{p.updated}</td>
+                <td class="td text-muted">{p.updated_at?.slice(0, 10)}</td>
                 <td class="td">
                   <div class="flex justify-end gap-1">
-                    <a href={p.is_system ? `/pages/${p.slug}` : `/static-pages/${p.id}`} class="icon-btn" title="Edit"><Icon name="pencil" class="size-4" /></a>
-                    {p.is_system ? (
-                      <a href={`http://localhost:3000${p.slug === "home" ? "/" : `/${p.slug}.html`}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>
-                    ) : (
-                      <a href={`http://localhost:3000/p/${p.slug}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>
+                    <a href={p.editUrl} class="icon-btn" title="Edit"><Icon name="pencil" class="size-4" /></a>
+                    {p.is_published && <a href={`${PUBLIC_SITE_URL}${p.publicUrl}`} target="_blank" class="icon-btn" title="View"><Icon name="external" class="size-4" /></a>}
+                    {!p.is_system && (
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-confirm={p.title} data-delete-url={`/api/pages/${p.id}`}><Icon name="trash" class="size-4" /></button>
                     )}
                   </div>
                 </td>

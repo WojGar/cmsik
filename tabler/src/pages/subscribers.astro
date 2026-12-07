@@ -5,11 +5,9 @@ import Card from "../components/Card.astro";
 import Icon from "../components/Icon.astro";
 import FilterBar from "../components/FilterBar.astro";
 
-let subscribers: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/subscribers");
-  if (r.ok) subscribers = await r.json();
-} catch {}
+import { api } from "../lib/api";
+
+const subscribers: any[] = await api(Astro, "/api/subscribers");
 ---
 
 <AdminLayout title="Subscribers" crumbs={[{ label: "Subscribers" }]}>
@@ -39,7 +37,7 @@ try {
                   <td class="td text-muted">{s.created_at?.slice(0, 16).replace("T", " ")}</td>
                   <td class="td">
                     <div class="flex justify-end gap-1">
-                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete-subscriber" data-id={s.id} data-confirm={s.email}><Icon name="trash" class="size-4" /></button>
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-confirm={s.email} data-delete-url={`/api/subscribers/${s.id}`}><Icon name="trash" class="size-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -53,21 +51,3 @@ try {
   </Card>
 </AdminLayout>
 
-<script>
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-action='delete-subscriber']");
-    if (!btn) return;
-    const id = btn.dataset.id;
-    const okBtn = document.querySelector("[data-confirm-ok]");
-    if (okBtn) {
-      okBtn.addEventListener("click", async () => {
-        try {
-          await fetch(`/api/subscribers/${id}`, { method: "DELETE", credentials: "include" });
-          location.reload();
-        } catch (err) {
-          alert("Error: " + err.message);
-        }
-      }, { once: true });
-    }
-  });
-</script>

@@ -5,16 +5,13 @@ import Card from "../components/Card.astro";
 import Icon from "../components/Icon.astro";
 import FilterBar from "../components/FilterBar.astro";
 
-// Pobierz wiadomości z API
-let messages: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/messages");
-  if (r.ok) messages = await r.json();
-} catch {}
+import { api } from "../lib/api";
+
+const messages: any[] = await api(Astro, "/api/messages");
 ---
 
 <AdminLayout title="Messages" crumbs={[{ label: "Messages" }]}>
-  <PageHeader eyebrow="Content" title="Messages" description={`${messages.length} messages from the contact form. Click a row to expand.`}>
+  <PageHeader eyebrow="Content" title="Messages" description={`${messages.length} messages from the contact form.`}>
     <a slot="actions" href="/" class="btn"><Icon name="dashboard" class="size-3.5" /> Dashboard</a>
   </PageHeader>
 
@@ -55,14 +52,14 @@ try {
                   </td>
                   <td class="td text-muted">{m.trip || "—"}</td>
                   <td class="td max-w-md">
-                    <div class="truncate">{m.message}</div>
+                    <div class="whitespace-pre-line">{m.message}</div>
                   </td>
                   <td class="td text-muted whitespace-nowrap">{m.created_at?.slice(0, 16).replace("T", " ")}</td>
                   <td class="td">
                     <div class="flex justify-end gap-1">
                       <button type="button" class="icon-btn" title="Reply (mailto)" data-action="reply"><Icon name="mail" class="size-4" /></button>
                       <button type="button" class="icon-btn" title="Mark as read" data-action="toggle-read"><Icon name="check" class="size-4" /></button>
-                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete" data-confirm={`message from ${m.name}`}><Icon name="trash" class="size-4" /></button>
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-confirm={`message from ${m.name}`} data-delete-url={`/api/messages/${m.id}`}><Icon name="trash" class="size-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -77,59 +74,31 @@ try {
 </AdminLayout>
 
 <script>
-  // Akcje na wiadomościach: reply, toggle-read, delete
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-action]");
-    if (!btn) return;
-    const row = btn.closest("tr");
-    if (!row) return;
-    const id = row.dataset.id;
-    const action = btn.dataset.action;
+  import { apiFetch, showError } from "../scripts/toast";
 
-    if (action === "reply") {
-      const name = row.dataset.name || "";
-      const email = row.dataset.email || "";
-      const subject = encodeURIComponent(`Re: your message to Traveland`);
-      const body = encodeURIComponent(`Hello ${name},\n\nThank you for contacting us.\n\n`);
-      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
-      return;
+  // Akcje na wiadomościach: odpowiedź (mailto), przeczytana/nieprzeczytana. Usuwanie: data-delete-url (ui.ts).
+  document.addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
+    const row = btn?.closest("tr");
+    if (!btn || !row) return;
+
+    if (btn.dataset.action === "reply") {
+      const subject = encodeURIComponent("Re: your message to Traveland");
+      const body = encodeURIComponent(`Hello ${row.dataset.name ?? ""},
+
+Thank you for contacting us.
+
+`);
+      window.location.href = `mailto:${row.dataset.email ?? ""}?subject=${subject}&body=${body}`;
     }
 
-    if (action === "toggle-read") {
-      const isRead = row.dataset.status === "Read";
+    if (btn.dataset.action === "toggle-read") {
       try {
-        await fetch(`/api/messages/${id}/read`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ is_read: !isRead }),
-          credentials: "include",
-        });
+        await apiFetch(`/api/messages/${row.dataset.id}/read`, "PATCH", { is_read: row.dataset.status !== "Read" });
         location.reload();
       } catch (err) {
-        alert("Error: " + err.message);
+        showError(err);
       }
-      return;
-    }
-
-    if (action === "delete") {
-      // Modal potwierdzenia obsłużony przez ui.ts (data-confirm)
-      // Po potwierdzeniu uruchom to:
-      const origOk = document.querySelector("[data-confirm-ok]");
-      // Tymczasowo podmień handler
-      const handleConfirm = async () => {
-        try {
-          await fetch(`/api/messages/${id}`, { method: "DELETE", credentials: "include" });
-          location.reload();
-        } catch (err) {
-          alert("Error: " + err.message);
-        }
-      };
-      // Nasłuchuj na potwierdzenie (jednorazowo)
-      const okBtn = document.querySelector("[data-confirm-ok]");
-      if (okBtn) {
-        okBtn.addEventListener("click", handleConfirm, { once: true });
-      }
-      return;
     }
   });
 </script>

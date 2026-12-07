@@ -1,6 +1,11 @@
 ---
 import BareLayout from "../layouts/BareLayout.astro";
 import Field from "../components/Field.astro";
+import { API_URL } from "../lib/api";
+
+// Już zalogowany → dashboard
+const me = await fetch(`${API_URL}/api/auth/me`, { headers: { cookie: Astro.request.headers.get("cookie") ?? "" } });
+if (me.ok) return Astro.redirect("/");
 ---
 
 <BareLayout title="Sign in">
@@ -13,15 +18,14 @@ import Field from "../components/Field.astro";
           <div class="text-muted text-[10px] tracking-[0.17em] uppercase">content manager</div>
         </div>
       </div>
-      <form data-demo="Sign in" data-api="/api/auth/login" data-redirect="/" class="card grid gap-4 p-6">
+      <form data-api="/api/auth/login" data-redirect="/" class="card grid gap-4 p-6">
         <div>
           <h1 class="text-lg font-bold">Welcome back</h1>
           <p class="text-muted mt-1 text-[13px]">Sign in to manage your website.</p>
         </div>
         <Field label="Email" name="email" type="email" placeholder="you@traveland.com" required />
         <Field label="Password" name="password" type="password" placeholder="••••••••" required />
-        <div class="flex items-center justify-between text-xs">
-          <label class="text-muted flex items-center gap-2"><input type="checkbox" class="accent-[#36c6c0]" /> Remember me</label>
+        <div class="flex items-center justify-end text-xs">
           <a href="/forgot-password" class="text-accent-soft hover:underline">Forgot password?</a>
         </div>
         <button type="submit" class="btn btn-primary w-full py-2.5">Sign in</button>
@@ -34,12 +38,3 @@ import Field from "../components/Field.astro";
   </div>
 </BareLayout>
 
-<script>
-  // Jeśli już zalogowany — przekieruj na dashboard
-  (async function () {
-    try {
-      const r = await fetch("/api/auth/me", { credentials: "include" });
-      if (r.ok) location.href = "/";
-    } catch {}
-  })();
-</script>

@@ -6,11 +6,13 @@ interface Props {
   initial?: number;
   hint?: string;
   prefill?: Record<string, string>[];
+  /** nazwa pola w JSON-ie formularza (pusta lista, gdy usunięto wszystkie wiersze) */
+  name?: string;
 }
-const { label, addLabel = "Add item", initial = 1, hint, prefill = [] } = Astro.props;
+const { label, addLabel = "Add item", initial = 1, hint, prefill = [], name } = Astro.props;
 ---
 
-<div data-repeater data-initial={initial} data-prefill={JSON.stringify(prefill)}>
+<div data-repeater data-name={name} data-initial={initial} data-prefill={JSON.stringify(prefill)}>
   {label && <span class="label">{label}</span>}
   {hint && <p class="hint -mt-1 mb-2">{hint}</p>}
   <div data-repeater-list class="grid gap-3"></div>

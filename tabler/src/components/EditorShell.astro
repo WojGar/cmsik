@@ -1,10 +1,10 @@
 ---
+// Wspólna powłoka edytora: nagłówek z akcjami, zakładki Content/Settings, panel boczny.
+// drafts=true → karta "Publish" (status Draft/Published + data publikacji) i przycisk "Save draft".
 import AdminLayout from "../layouts/AdminLayout.astro";
 import PageHeader from "./PageHeader.astro";
 import Card from "./Card.astro";
 import Field from "./Field.astro";
-import Toggle from "./Toggle.astro";
-import ImageField from "./ImageField.astro";
 import Icon from "./Icon.astro";
 
 interface Crumb {
@@ -16,32 +16,35 @@ interface Props {
   crumbs: Crumb[];
   eyebrow?: string;
   description?: string;
-  status?: string;
-  updated?: string;
-  urlPrefix?: string;
-  seoTitle?: string;
-  seoDesc?: string;
-  publishLabel?: string;
-  api?: string;
+  api: string;
   method?: string;
+  drafts?: boolean;
+  status?: "Draft" | "Published";
+  publishAt?: string;
+  publishDate?: boolean;
+  updated?: string;
+  previewUrl?: string;
+  saveLabel?: string;
 }
 const {
   title,
   crumbs,
   eyebrow = "Edit page",
   description,
-  status = "Draft",
-  updated = "Never",
-  urlPrefix = "traveland.com",
-  seoTitle = "",
-  seoDesc = "",
-  publishLabel = "Publish",
   api,
-  method,
+  method = "PUT",
+  drafts = false,
+  status = "Draft",
+  publishAt = "",
+  publishDate = false,
+  updated,
+  previewUrl,
+  saveLabel = drafts ? "Publish" : "Save changes",
 } = Astro.props;
 
 const hasSettings = Astro.slots.has("settings");
 const hasAside = Astro.slots.has("aside");
+const showAside = drafts || hasAside || Boolean(updated);
 const tabs = [
   { id: "content", label: "Content" },
   ...(hasSettings ? [{ id: "settings", label: "Settings" }] : []),
@@ -49,42 +52,39 @@ const tabs = [
 ---
 
 <AdminLayout title={title} crumbs={crumbs}>
-  <form data-demo data-tabs data-api={api} data-method={method}>
+  <form data-tabs data-api={api} data-method={method}>
     <PageHeader eyebrow={eyebrow} title={title} description={description}>
       <Fragment slot="actions">
-        <button type="button" class="btn" data-toast="Preview is not connected yet"><Icon name="eye" class="size-3.5" /> Preview</button>
-        <button type="submit" class="btn" data-msg="Draft saved" data-set-status="Draft">Save draft</button>
-        <button type="submit" class="btn btn-primary" data-msg={`${publishLabel === "Publish" ? "Published" : publishLabel}`} data-set-status="Published"><Icon name="check" class="size-3.5" /> {publishLabel}</button>
+        {previewUrl && <a href={previewUrl} target="_blank" class="btn"><Icon name="eye" class="size-3.5" /> View on site</a>}
+        {drafts && <button type="submit" class="btn" data-set-status="Draft">Save draft</button>}
+        <button type="submit" class="btn btn-primary" data-set-status={drafts ? "Published" : undefined}><Icon name="check" class="size-3.5" /> {saveLabel}</button>
       </Fragment>
     </PageHeader>
 
-    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class={`grid items-start gap-5 ${showAside ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
       <div class="min-w-0">
-        <div role="tablist" class="border-line mb-5 flex gap-1 overflow-x-auto border-b">
-          {
-            tabs.map((t, i) => (
-              <button
-                type="button"
-                role="tab"
-                data-tab={t.id}
-                data-active={i === 0 ? "true" : "false"}
-                class="text-muted hover:text-ink data-[active=true]:border-accent data-[active=true]:text-accent-soft -mb-px border-b-2 border-transparent px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap transition"
-              >
-                {t.label}
-              </button>
-            ))
-          }
-        </div>
+        {
+          tabs.length > 1 && (
+            <div role="tablist" class="border-line mb-5 flex gap-1 overflow-x-auto border-b">
+              {tabs.map((t, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-tab={t.id}
+                  data-active={i === 0 ? "true" : "false"}
+                  class="text-muted hover:text-ink data-[active=true]:border-accent data-[active=true]:text-accent-soft -mb-px border-b-2 border-transparent px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap transition"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )
+        }
 
-        <!-- CONTENT -->
         <div data-panel="content" class="grid gap-5">
           <slot />
         </div>
 
-        <!-- SEO -->
-        
-
-        <!-- SETTINGS -->
         {
           hasSettings && (
             <div data-panel="settings" hidden class="grid gap-5">
@@ -94,19 +94,27 @@ const tabs = [
         }
       </div>
 
-      <!-- ASIDE -->
-      <aside class="grid content-start gap-5">
-        <Card title="Publish">
-          <Field label="Status" name="status" value={status} options={["Draft", "Published", "Scheduled"]} />
-          <Field label="Visibility" name="visibility" options={["Public", "Password protected", "Private"]} />
-          <Field label="Publish date" name="publish_at" type="datetime-local" />
-          <div class="border-line text-muted flex items-center justify-between border-t pt-4 text-xs">
-            <span>Last updated</span>
-            <span class="text-ink font-medium">{updated}</span>
-          </div>
-        </Card>
-        {hasAside && <slot name="aside" />}
-      </aside>
+      {
+        showAside && (
+          <aside class="grid content-start gap-5">
+            {(drafts || updated) && (
+              <Card title={drafts ? "Publish" : "Info"}>
+                {drafts && <Field label="Status" name="status" value={status} options={["Draft", "Published"]} />}
+                {drafts && publishDate && (
+                  <Field label="Publish date" name="publish_at" type="datetime-local" value={publishAt} hint="Leave empty for now. A future date schedules the post." />
+                )}
+                {updated && (
+                  <div class="border-line text-muted flex items-center justify-between border-t pt-4 text-xs">
+                    <span>Last updated</span>
+                    <span class="text-ink font-medium">{updated}</span>
+                  </div>
+                )}
+              </Card>
+            )}
+            {hasAside && <slot name="aside" />}
+          </aside>
+        )
+      }
     </div>
   </form>
 </AdminLayout>

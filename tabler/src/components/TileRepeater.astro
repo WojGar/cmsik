@@ -92,7 +92,7 @@ const remaining = limit - tiles.length;
             />
             Visible
           </label>
-          <button type="button" class="icon-btn hover:!text-danger" data-tile-delete data-tile-id={tile.id} data-confirm={`tile "${tile.title || tile.label || `#${tile.id}`}"`}>
+          <button type="button" class="icon-btn hover:!text-danger" data-delete-url={`/api/components/${tile.id}`} data-confirm={`tile "${tile.title || tile.label || `#${tile.id}`}"`}>
             <Icon name="trash" class="size-3.5" />
           </button>
         </div>
@@ -113,6 +113,18 @@ const remaining = limit - tiles.length;
                   <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
                   <textarea class="input mt-0.5 resize-y" rows={2} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id}>{tile[f.name] ?? ""}</textarea>
                 </label>
+              ) : f.name === "image" ? (
+                <div class="block">
+                  <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
+                  <div class="mt-0.5 flex gap-2">
+                    {tile.image && <img src={tile.image} alt="" class="border-line size-9 shrink-0 rounded border object-cover" />}
+                    <input type="text" class="input" value={tile.image ?? ""} placeholder={f.placeholder} data-tile-field="image" data-tile-id={tile.id} />
+                    <label class="btn btn-sm cursor-pointer" title="Upload image">
+                      <Icon name="upload" class="size-3.5" />
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" data-tile-upload />
+                    </label>
+                  </div>
+                </div>
               ) : (
                 <label class="block">
                   <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
@@ -133,7 +145,8 @@ const remaining = limit - tiles.length;
 </div>
 
 <script>
-  // TileRepeater client-side logic
+  import { apiFetch, showError, toast } from "../scripts/toast";
+  // TileRepeater — każda zmiana zapisuje się od razu przez API kafelków
   function setupTileRepeater(root: HTMLElement) {
     const sectionId = root.dataset.sectionId;
     const categoryId = root.dataset.categoryId;
@@ -151,9 +164,25 @@ const remaining = limit - tiles.length;
       saveTimers[id] = setTimeout(() => saveField(id, field, getValue(inp)), 600);
     });
 
-    // Save position on change
-    root.addEventListener("change", (e) => {
-      const inp = e.target as HTMLElement;
+    // Save position on change; upload obrazka kafelka
+    root.addEventListener("change", async (e) => {
+      const inp = e.target as HTMLInputElement;
+      if (inp.matches("[data-tile-upload]") && inp.files?.length) {
+        const fd = new FormData();
+        fd.append("file", inp.files[0]);
+        try {
+          const res = await fetch("/api/media", { method: "POST", body: fd, credentials: "include" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          const urlInput = inp.closest("[data-tile-item]")!.querySelector<HTMLInputElement>('[data-tile-field="image"]')!;
+          urlInput.value = data.url;
+          await saveField(urlInput.dataset.tileId!, "image", data.url);
+          location.reload();
+        } catch (err) {
+          showError(err);
+        }
+        return;
+      }
       if (inp.matches("[data-tile-position-input]")) {
         const id = inp.dataset.tileId;
         const pos = Number(inp.value);
@@ -178,13 +207,11 @@ const remaining = limit - tiles.length;
 
     async function saveField(id: string, field: string, value: unknown) {
       try {
-        await fetch(`/api/components/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ [field]: value }),
-          credentials: "include",
-        });
-      } catch {}
+        await apiFetch(`/api/components/${id}`, "PUT", { [field]: value });
+        toast("Tile saved");
+      } catch (err) {
+        showError(err);
+      }
     }
 
     // --- Move up/down ---
@@ -242,43 +269,22 @@ const remaining = limit - tiles.length;
         if (num) num.textContent = `#${i + 1}`;
       });
       try {
-        await fetch("/api/components/reorder", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ section_id: Number(sectionId), category_id: Number(categoryId), ids }),
-          credentials: "include",
-        });
-      } catch {}
-    }
-
-    // --- Delete ---
-    root.addEventListener("click", (e) => {
-      const del = (e.target as HTMLElement).closest("[data-tile-delete]") as HTMLElement;
-      if (!del) return;
-      const id = del.dataset.tileId;
-      const okBtn = document.querySelector("[data-confirm-ok]");
-      if (okBtn) {
-        okBtn.addEventListener("click", async () => {
-          try {
-            await fetch(`/api/components/${id}`, { method: "DELETE", credentials: "include" });
-            location.reload();
-          } catch (err) { alert("Error: " + err.message); }
-        }, { once: true });
+        await apiFetch("/api/components/reorder", "PUT", { section_id: Number(sectionId), category_id: Number(categoryId), ids });
+        toast("Order saved");
+      } catch (err) {
+        showError(err);
       }
-    });
+    }
 
     // --- Add ---
     const addBtn = root.querySelector("[data-tile-add]");
     addBtn?.addEventListener("click", async () => {
       try {
-        const r = await fetch("/api/components", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ section_id: Number(sectionId), category_id: Number(categoryId) }),
-          credentials: "include",
-        });
-        if (r.ok) location.reload();
-      } catch (err) { alert("Error: " + err.message); }
+        await apiFetch("/api/components", "POST", { section_id: Number(sectionId), category_id: Number(categoryId) });
+        location.reload();
+      } catch (err) {
+        showError(err);
+      }
     });
 
     // --- Keyboard PgUp/PgDn on focused tile ---

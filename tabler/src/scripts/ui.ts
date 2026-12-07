@@ -1,26 +1,11 @@
-// Cała interaktywność interfejsu (bez logiki backendu): zakładki, formularze, toasty, repeatery itd.
-// Wszystko działa na delegacji zdarzeń i atrybutach data-*, więc łatwo to później podmienić / rozbudować.
+// Interaktywność panelu: zakładki, formularze (zapis do API), toasty, repeatery, usuwanie, upload obrazków.
+// Wszystko działa na delegacji zdarzeń i atrybutach data-*.
 
 type El = HTMLElement;
 const $ = (s: string, r: ParentNode = document) => r.querySelector<El>(s);
 const $$ = (s: string, r: ParentNode = document) => Array.from(r.querySelectorAll<El>(s));
 
-/* ---------- Toast ---------- */
-export function toast(msg: string, kind: "ok" | "info" = "ok") {
-  const box = $("#toasts");
-  if (!box) return;
-  const el = document.createElement("div");
-  el.className =
-    "pointer-events-auto flex items-center gap-2.5 rounded-lg border border-line2 bg-[#172338] px-4 py-3 text-xs font-medium text-ink shadow-xl shadow-black/40";
-  el.innerHTML = `<span class="size-1.5 rounded-full ${kind === "ok" ? "bg-ok" : "bg-accent"}"></span><span></span>`;
-  (el.lastElementChild as El).textContent = msg;
-  box.appendChild(el);
-  setTimeout(() => {
-    el.style.transition = "opacity .3s";
-    el.style.opacity = "0";
-    setTimeout(() => el.remove(), 300);
-  }, 3200);
-}
+import { toast } from "./toast";
 
 const slugify = (s: string) =>
   s
@@ -85,18 +70,21 @@ function addChip(root: El, raw: string) {
   syncChips(root);
 }
 
-/* ---------- Image fields ---------- */
-function renderImages(input: HTMLInputElement) {
-  const root = input.closest<El>("[data-image-field]")!;
-  const box = $("[data-image-preview]", root)!;
-  box.innerHTML = "";
-  Array.from(input.files ?? []).forEach((f) => {
-    const d = document.createElement("div");
-    d.className = "group relative aspect-video overflow-hidden rounded-lg border border-line";
-    d.innerHTML = `<img alt="" class="size-full object-cover"><button type="button" data-image-clear class="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-md bg-black/60 text-white opacity-0 transition group-hover:opacity-100" aria-label="Remove">×</button>`;
-    (d.querySelector("img") as HTMLImageElement).src = URL.createObjectURL(f);
-    box.appendChild(d);
-  });
+/* ---------- Pola obrazków: URL + upload do biblioteki mediów ---------- */
+function updateImagePreview(root: El) {
+  const input = $("[data-image-url]", root) as HTMLInputElement;
+  const img = $("[data-image-preview]", root) as HTMLImageElement;
+  img.src = input.value;
+  img.toggleAttribute("hidden", !input.value);
+}
+
+async function uploadImage(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/media", { method: "POST", body: fd, credentials: "include" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data.url;
 }
 
 /* ---------- Filtrowanie list ---------- */
@@ -132,17 +120,36 @@ function updateSeo(form: El) {
   if (d && pd) pd.textContent = d.value || pd.dataset.default || "";
 }
 
-/* ---------- Modal potwierdzenia ---------- */
-let pendingName = "";
-function confirmModal(open: boolean, name = "") {
+/* ---------- Modal potwierdzenia usuwania ---------- */
+// Przycisk z data-confirm="nazwa" i data-delete-url="/api/..." → po potwierdzeniu DELETE i przeładowanie
+// (albo przejście pod data-delete-redirect).
+let pendingDelete: El | null = null;
+function confirmModal(open: boolean, trigger: El | null = null) {
   const m = $("#confirm-modal");
   if (!m) return;
   m.classList.toggle("hidden", !open);
   m.classList.toggle("flex", open);
-  if (open) {
-    pendingName = name;
+  pendingDelete = open ? trigger : null;
+  if (open && trigger) {
     const t = $("#confirm-text");
-    if (t) t.textContent = `“${name}” will be permanently deleted. This action cannot be undone.`;
+    if (t) t.textContent = `“${trigger.dataset.confirm}” will be permanently deleted. This action cannot be undone.`;
+  }
+}
+
+async function runPendingDelete() {
+  const trigger = pendingDelete;
+  confirmModal(false);
+  const url = trigger?.dataset.deleteUrl;
+  if (!trigger || !url) return;
+  try {
+    const res = await fetch(url, { method: "DELETE", credentials: "include" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const redirect = trigger.dataset.deleteRedirect;
+    if (redirect) location.href = redirect;
+    else location.reload();
+  } catch (err) {
+    toast(`Error: ${(err as Error).message}`, "error");
   }
 }
 
@@ -203,13 +210,12 @@ document.addEventListener("click", (e) => {
     syncChips(root);
   }
 
-  // obrazy
+  // obrazy: wyczyść pole
   const ic = t.closest<El>("[data-image-clear]");
   if (ic) {
-    e.preventDefault();
     const root = ic.closest<El>("[data-image-field]")!;
-    ($("[data-image-input]", root) as HTMLInputElement).value = "";
-    $("[data-image-preview]", root)!.innerHTML = "";
+    ($("[data-image-url]", root) as HTMLInputElement).value = "";
+    updateImagePreview(root);
   }
 
   // rich text
@@ -238,35 +244,17 @@ document.addEventListener("click", (e) => {
 
   // modal usuwania
   const cf = t.closest<El>("[data-confirm]");
-  if (cf) confirmModal(true, cf.dataset.confirm!);
+  if (cf) confirmModal(true, cf);
   if (t.closest("[data-confirm-cancel]") || t.id === "confirm-modal") confirmModal(false);
-  if (t.closest("[data-confirm-ok]")) {
-    confirmModal(false);
-    toast(`“${pendingName}” deleted (demo – nothing was removed)`);
-  }
+  if (t.closest("[data-confirm-ok]")) runPendingDelete();
 
   // kopiowanie
   const cp = t.closest<El>("[data-copy]");
   if (cp) {
-    navigator.clipboard?.writeText(cp.dataset.copy!).catch(() => {});
-    toast("Copied to clipboard", "info");
-  }
-
-  // biblioteka mediów
-  const mi = t.closest<El>("[data-media-item]");
-  if (mi) {
-    $$("[data-media-item]").forEach((i) => (i.dataset.selected = String(i === mi)));
-    $("[data-media-empty]")?.setAttribute("hidden", "");
-    $("[data-media-detail]")?.removeAttribute("hidden");
-    $$("[data-media-field]").forEach((f) => {
-      const v = mi.dataset[f.dataset.mediaField!] ?? "";
-      if (f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement) f.value = v;
-      else f.textContent = v;
-    });
-    const prev = $("[data-media-preview]");
-    if (prev) prev.style.cssText = mi.dataset.tile ?? "";
-    const c = $("[data-media-copy]");
-    if (c) c.dataset.copy = mi.dataset.url ?? "";
+    navigator.clipboard
+      .writeText(cp.dataset.copy!)
+      .then(() => toast("Copied to clipboard", "info"))
+      .catch(() => toast("Could not access the clipboard", "error"));
   }
 });
 
@@ -286,15 +274,31 @@ document.addEventListener("input", (e) => {
   }
   if (t.dataset.slugDst) t.dataset.touched = "1";
 
+  if (t.matches("[data-image-url]")) updateImagePreview(t.closest<El>("[data-image-field]")!);
+
   if (t.matches("[data-rt-editor]")) {
     const root = t.closest<El>("[data-rt]")!;
     ($("[data-rt-input]", root) as HTMLInputElement).value = t.innerHTML;
   }
 });
 
-document.addEventListener("change", (e) => {
+document.addEventListener("change", async (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches("[data-image-input]")) renderImages(t);
+  if (!t.matches("[data-image-upload]") || !t.files?.length) return;
+  const root = t.closest<El>("[data-image-field]")!;
+  const status = $("[data-image-status]", root);
+  if (status) status.textContent = "Uploading…";
+  try {
+    const url = await uploadImage(t.files[0]);
+    ($("[data-image-url]", root) as HTMLInputElement).value = url;
+    updateImagePreview(root);
+    toast("Image uploaded to the media library");
+  } catch (err) {
+    toast(`Upload failed: ${(err as Error).message}`, "error");
+  } finally {
+    t.value = "";
+    if (status) status.textContent = "";
+  }
 });
 
 /* ---------- Klawiatura ---------- */
@@ -318,7 +322,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* ---------- Drag & drop obrazów ---------- */
+/* ---------- Drag & drop obrazów na pole obrazka ---------- */
 document.addEventListener("dragover", (e) => {
   const dz = (e.target as El).closest<El>("[data-dropzone]");
   if (dz) {
@@ -334,7 +338,7 @@ document.addEventListener("drop", (e) => {
   if (!dz) return;
   e.preventDefault();
   dz.removeAttribute("data-drag");
-  const input = $("[data-image-input]", dz) as HTMLInputElement;
+  const input = $("[data-image-upload]", dz) as HTMLInputElement;
   if (e.dataTransfer?.files.length) {
     input.files = e.dataTransfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -342,101 +346,82 @@ document.addEventListener("drop", (e) => {
 });
 
 /* ---------- Wysyłka formularzy ---------- */
-// Formularze z atrybutem data-api wysyłają dane do backendu Express.
-// Pozostałe (data-demo) tylko pokazują toast.
+// Zamienia formularz na JSON:
+// - checkbox z nazwą → true/false (także odznaczony),
+// - pola "x[]" → tablica wartości,
+// - pola repeatera "x[pole]" → tablica obiektów [{pole: ...}, ...] w kolejności wierszy.
+export function formToJson(f: HTMLFormElement): Record<string, unknown> {
+  const obj: Record<string, unknown> = {};
+  const rows: Record<string, Record<string, string[]>> = {};
+  // Repeatery z nazwą zawsze trafiają do JSON-a — także jako pusta lista
+  $$("[data-repeater][data-name]", f).forEach((rep) => (obj[rep.dataset.name!] = []));
+  const els = Array.from(f.elements) as HTMLInputElement[];
+  for (const el of els) {
+    if (!el.name || el.disabled || el.type === "file" || el.type === "submit" || el.type === "button") continue;
+    if (el.type === "checkbox" && !el.name.endsWith("[]")) {
+      obj[el.name] = el.checked;
+      continue;
+    }
+    if ((el.type === "checkbox" || el.type === "radio") && !el.checked) continue;
+    const nested = el.name.match(/^([^[]+)\[([^\]]+)\]$/);
+    if (nested) {
+      const [, root, field] = nested;
+      rows[root] ??= {};
+      (rows[root][field] ??= []).push(el.value);
+    } else if (el.name.endsWith("[]")) {
+      const key = el.name.slice(0, -2);
+      ((obj[key] as string[]) ??= []).push(el.value);
+    } else {
+      obj[el.name] = el.value;
+    }
+  }
+  for (const [root, fields] of Object.entries(rows)) {
+    const count = Math.max(...Object.values(fields).map((v) => v.length));
+    obj[root] = Array.from({ length: count }, (_, i) =>
+      Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v[i] ?? ""]))
+    );
+  }
+  return obj;
+}
+
 document.addEventListener("submit", async (e) => {
   const f = e.target as HTMLFormElement;
   const api = f.dataset.api;
+  if (!api) return;
+  e.preventDefault();
 
-  // Backend mode
-  if (api) {
-    e.preventDefault();
-
-    // Jeśli kliknięty przycisk ma atrybut data-set-status,
-    // ustaw pole "status" w formularzu przed wysłaniem
-    const submitter = e.submitter as HTMLElement | null;
-    const setStatus = submitter?.dataset.setStatus;
-    if (setStatus) {
-      const statusField = f.querySelector<HTMLElement>('[name="status"]');
-      if (statusField instanceof HTMLSelectElement) {
-        statusField.value = setStatus;
-      } else if (statusField instanceof HTMLInputElement) {
-        statusField.value = setStatus;
-      } else {
-        // Dodaj ukryty input, bo pole może nie istnieć (np. w formularzu bez aside)
-        const hidden = document.createElement("input");
-        hidden.type = "hidden";
-        hidden.name = "status";
-        hidden.value = setStatus;
-        f.appendChild(hidden);
-      }
-    }
-
-    const fd = new FormData(f);
-    const hasFiles = Array.from(
-      f.querySelectorAll<HTMLInputElement>('input[type="file"]')
-    ).some((i) => (i.files?.length ?? 0) > 0);
-
-    const method = (f.dataset.method ?? "POST").toUpperCase();
-    const init: RequestInit = {
-      method,
-      credentials: "include",
-    };
-    if (hasFiles) {
-      init.body = fd;
-    } else {
-      init.headers = { "Content-Type": "application/json" };
-      // Dla PUT/POST bez plików — wyślij jako JSON
-      const obj: Record<string, unknown> = {};
-      fd.forEach((v, k) => {
-        // Powtarzalne pola (np. featured[]) — zbierz w tablicę
-        if (k.endsWith("[]")) {
-          const key = k.slice(0, -2);
-          if (!obj[key]) obj[key] = [];
-          (obj[key] as unknown[]).push(v);
-        } else if (obj[k] !== undefined) {
-          // Drugi wystąpek tej samej nazwy → zamień w tablicę
-          if (!Array.isArray(obj[k])) obj[k] = [obj[k]];
-          (obj[k] as unknown[]).push(v);
-        } else {
-          obj[k] = v;
-        }
-      });
-      // Pola repeaterów typu highlights[icon] → highlights: [{icon, ...}]
-      const nested: Record<string, Record<string, string>> = {};
-      for (const k of Object.keys(obj)) {
-        const m = k.match(/^([^\[]+)\[([^\]]+)\]$/);
-        if (m) {
-          const [, root, field] = m;
-          if (!nested[root]) nested[root] = {};
-          nested[root][field] = String(obj[k]);
-          delete obj[k];
-        }
-      }
-      Object.assign(obj, nested);
-      init.body = JSON.stringify(obj);
-    }
-
-    try {
-      const res = await fetch(api, init);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-      toast(data.message || "Saved");
-      const redirect = f.dataset.redirect || data.redirect;
-      if (redirect) location.href = redirect;
-    } catch (err) {
-      toast(`Error: ${(err as Error).message}`, "info");
-    }
-    return;
+  // Przycisk z data-set-status ustawia pole "status" (np. "Save draft" / "Publish")
+  const submitter = e.submitter as HTMLButtonElement | null;
+  const setStatus = submitter?.dataset.setStatus;
+  if (setStatus) {
+    const statusField = f.querySelector<HTMLInputElement | HTMLSelectElement>('[name="status"]');
+    if (statusField) statusField.value = setStatus;
   }
 
-  // Demo mode
-  if (f.matches("form[data-demo]")) {
-    e.preventDefault();
-    const msg = (e.submitter as El | null)?.dataset.msg ?? f.dataset.demo ?? "Saved";
-    toast(`${msg} (demo mode – backend not connected yet)`);
+  // Edytory rich text — zsynchronizuj HTML do ukrytych pól
+  $$("[data-rt]", f).forEach((root) => {
+    ($("[data-rt-input]", root) as HTMLInputElement).value = $("[data-rt-editor]", root)!.innerHTML;
+  });
+
+  if (submitter) submitter.disabled = true;
+  try {
+    const res = await fetch(api, {
+      method: (f.dataset.method ?? "POST").toUpperCase(),
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formToJson(f)),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    toast(data.message || "Saved");
+    const redirect = f.dataset.redirect || data.redirect;
+    if (redirect) location.href = redirect;
+    else if (f.dataset.reload !== undefined) location.reload();
+    else if (f.dataset.reset !== undefined) f.reset();
+  } catch (err) {
+    toast(`Error: ${(err as Error).message}`, "error");
+  } finally {
+    if (submitter) submitter.disabled = false;
   }
 });
 
@@ -444,9 +429,7 @@ document.addEventListener("submit", async (e) => {
 function init() {
   $$("[data-repeater]").forEach((rep) => {
     let prefill: Record<string, string>[] = [];
-    try {
-      prefill = JSON.parse(rep.dataset.prefill ?? "[]");
-    } catch {}
+    prefill = JSON.parse(rep.dataset.prefill ?? "[]");
     const n = prefill.length || Number(rep.dataset.initial ?? 1);
     for (let i = 0; i < n; i++) addRow(rep, prefill[i]);
   });
@@ -455,16 +438,12 @@ function init() {
   $$("form").forEach(updateSeo);
   $$("[data-filter]").forEach(applyFilter);
 
+  $$("[data-image-field]").forEach(updateImagePreview);
+
   $$("[data-tabs]").forEach((root) => {
     const id = location.hash.slice(1);
     if (id && $(`[data-tab="${id}"]`, root)) activateTab(root, id);
   });
 
-  const g = $("[data-greeting]");
-  if (g) {
-    const h = new Date().getHours();
-    const part = h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    g.textContent = `${part}, Administrator`;
-  }
 }
 init();

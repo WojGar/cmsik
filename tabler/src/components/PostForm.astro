@@ -3,20 +3,37 @@ import EditorShell from "./EditorShell.astro";
 import Card from "./Card.astro";
 import Field from "./Field.astro";
 import RichText from "./RichText.astro";
-import Toggle from "./Toggle.astro";
-import { authors } from "../data/site";
+import ImageField from "./ImageField.astro";
+import { PUBLIC_SITE_URL } from "../lib/api";
 
-interface Category { id: number; name: string; slug: string; }
-interface Props {
-  post?: any;
-  categories?: Category[];
-  api?: string;
-  method?: string;
+interface Category {
+  id: number;
+  name: string;
+  slug: string;
 }
-const { post, categories = [], api, method = "POST" } = Astro.props;
+interface Post {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  body: string | null;
+  image: string | null;
+  author: string | null;
+  category_id: number | null;
+  published_at: string | null;
+  updated_at: string | null;
+  is_published: boolean;
+}
+interface Props {
+  post?: Post;
+  categories: Category[];
+}
+const { post, categories } = Astro.props;
 const isNew = !post;
 const name = post?.title ?? "New post";
-const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
+const catOptions = [{ value: "", label: "— No category —" }, ...categories.map((c) => ({ value: String(c.id), label: c.name }))];
+// "2026-12-08 10:00:00" → "2026-12-08T10:00" (format pola datetime-local)
+const publishAt = post?.published_at ? post.published_at.slice(0, 16).replace(" ", "T") : "";
 ---
 
 <EditorShell
@@ -24,41 +41,31 @@ const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }
   eyebrow={isNew ? "Write a post" : "Edit post"}
   description={isNew ? "Create a new blog article." : `By ${post.author ?? "—"} · ${post.published_at?.slice(0, 10) ?? "—"}`}
   crumbs={[{ label: "Pages", href: "/pages" }, { label: "Blog", href: "/pages/blog" }, { label: name }]}
+  api={isNew ? "/api/posts" : `/api/posts/${post.id}`}
+  method={isNew ? "POST" : "PUT"}
+  drafts
+  publishDate
   status={post?.is_published ? "Published" : "Draft"}
-  updated={post?.updated_at?.slice(0, 16).replace("T", " ") ?? "Not saved yet"}
-  urlPrefix={`traveland.com/post/${post?.id ?? "…"}`}
-  publishLabel={isNew ? "Publish post" : "Update post"}
-  api={api}
-  method={method}
+  publishAt={publishAt}
+  updated={post?.updated_at?.slice(0, 16) ?? "Not saved yet"}
+  previewUrl={post?.is_published ? `${PUBLIC_SITE_URL}/post/${post.id}` : undefined}
+  saveLabel={isNew ? "Publish post" : "Save & publish"}
 >
   <Card title="Post">
     <Field label="Title" name="title" value={post?.title ?? ""} placeholder="Give your post a headline" required attrs={{ "data-slug-src": "post" }} />
-    <Field label="URL slug" name="slug" value={post?.slug ?? ""} prefix="/post/" attrs={{ "data-slug-dst": "post" }} />
+    <Field label="URL slug" name="slug" value={post?.slug ?? ""} hint="Leave empty to generate it from the title" attrs={{ "data-slug-dst": "post" }} />
     <Field label="Excerpt" name="excerpt" rows={2} max={200} value={post?.excerpt ?? ""} placeholder="A short teaser that appears on the blog list." />
-    <RichText
-      label="Content"
-      name="body"
-      minHeight="340px"
-      value={post?.body ?? "<p>Write your article here. Use the toolbar to add headings, lists and links.</p>"}
-    />
+    <RichText label="Content" name="body" minHeight="340px" value={post?.body ?? ""} />
   </Card>
 
-  <Card title="Image">
-    <Field label="Image URL" name="image" value={post?.image ?? ""} placeholder="/assets/images/blog-1.jpg or https://…" hint="Path to the post's cover image" />
+  <Card title="Cover image">
+    <ImageField name="image" value={post?.image ?? ""} />
   </Card>
-
-  <Fragment slot="settings">
-    <Card title="Discussion & visibility">
-      <Toggle label="Allow comments" name="comments" checked />
-      <Toggle label="Show author box" name="author_box" checked />
-      <Toggle label="Pin to top of the blog" name="pinned" />
-    </Card>
-  </Fragment>
 
   <Fragment slot="aside">
     <Card title="Organisation">
       <Field label="Category" name="category_id" value={post?.category_id ? String(post.category_id) : ""} options={catOptions} />
-      <Field label="Author" name="author" value={post?.author ?? "Administrator"} options={authors} />
+      <Field label="Author" name="author" value={post?.author ?? ""} placeholder="Defaults to your name" />
     </Card>
   </Fragment>
 </EditorShell>

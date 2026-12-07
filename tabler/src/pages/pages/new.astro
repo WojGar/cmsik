@@ -3,7 +3,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Card from "../../components/Card.astro";
 import Field from "../../components/Field.astro";
-import Toggle from "../../components/Toggle.astro";
 import Icon from "../../components/Icon.astro";
 ---
 
@@ -24,12 +23,12 @@ import Icon from "../../components/Icon.astro";
       <Field label="Layout" name="layout" value="full" options={["full", "image_left"]} />
     </Card>
 
-    <Card title="Settings">
-      <Toggle label="Published" name="is_published" checked description="Visible on the public site" />
+    <Card title="Visibility">
+      <Field label="Status" name="status" value="Draft" options={["Draft", "Published"]} hint="Drafts are not visible on the public site" />
     </Card>
 
     <div class="flex gap-2">
-      <button type="submit" class="btn btn-primary" data-set-status="Published">
+      <button type="submit" class="btn btn-primary">
         <Icon name="check" class="size-3.5" /> Create page
       </button>
       <a href="/pages" class="btn">Cancel</a>

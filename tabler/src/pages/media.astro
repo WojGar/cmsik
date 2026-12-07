@@ -5,19 +5,16 @@ import Card from "../components/Card.astro";
 import FilterBar from "../components/FilterBar.astro";
 import Icon from "../components/Icon.astro";
 
-// Pobierz media z API
-let media: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/media");
-  if (r.ok) media = await r.json();
-} catch {}
+import { api } from "../lib/api";
+
+const media: any[] = await api(Astro, "/api/media");
 ---
 
 <AdminLayout title="Media Library" crumbs={[{ label: "Media Library" }]}>
   <PageHeader eyebrow="Content" title="Media Library" description={`${media.length} files · images and documents used across your website`}>
     <label slot="actions" class="btn btn-primary cursor-pointer">
       <Icon name="upload" class="size-3.5" /> Upload files
-      <input type="file" multiple accept="image/*" class="sr-only" id="media-upload-input" />
+      <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" id="media-upload-input" />
     </label>
   </PageHeader>
 
@@ -30,14 +27,14 @@ try {
         >
           <Icon name="upload" class="text-accent-soft size-6" />
           <span class="text-xs font-semibold">Click to upload <span class="text-muted font-normal">or drag and drop</span></span>
-          <span class="hint">PNG, JPG, WebP up to 10 MB each</span>
-          <input type="file" multiple accept="image/*" class="sr-only" id="media-dropzone-input" />
+          <span class="hint">JPG, PNG, WebP or GIF, up to 10 MB each</span>
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" id="media-dropzone-input" />
         </div>
       </Card>
 
       <Card body={false}>
         <div data-filter>
-          <FilterBar placeholder="Search files…" />
+          <FilterBar placeholder="Search files…" options={["All"]} />
           <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
             {media.length === 0 ? (
               <div class="col-span-full text-muted p-12 text-center text-[13px]">
@@ -48,6 +45,9 @@ try {
                 <div
                   class="border-line bg-panel2 overflow-hidden rounded-lg border cursor-pointer transition hover:border-accent"
                   data-media-item={m.id}
+                  data-row
+                  data-status="All"
+                  data-text={(m.original_name || m.filename).toLowerCase()}
                   data-url={m.url}
                   data-name={m.original_name || m.filename}
                   data-size={m.size}
@@ -122,22 +122,23 @@ try {
 </AdminLayout>
 
 <script>
-  // --- Upload ---
+  import { toast } from "../scripts/toast";
+
+  // --- Upload (po kolei; błędy pokazujemy, a udane pliki zostają) ---
   async function uploadFiles(files: FileList) {
+    let failed = 0;
     for (const file of Array.from(files)) {
       const fd = new FormData();
       fd.append("file", file);
-      try {
-        const r = await fetch("/api/media", { method: "POST", body: fd, credentials: "include" });
-        if (!r.ok) {
-          const err = await r.json().catch(() => ({}));
-          alert("Upload failed: " + (err.error || file.name));
-        }
-      } catch (e) {
-        alert("Upload error: " + e.message);
+      const r = await fetch("/api/media", { method: "POST", body: fd, credentials: "include" });
+      if (!r.ok) {
+        failed++;
+        const err = await r.json().catch(() => ({}));
+        toast(`${file.name}: ${err.error || `HTTP ${r.status}`}`, "error");
       }
     }
-    location.reload();
+    if (failed === 0) location.reload();
+    else setTimeout(() => location.reload(), 2500);
   }
 
   const uploadInput = document.getElementById("media-upload-input") as HTMLInputElement;
@@ -198,21 +199,10 @@ try {
     const copyBtn = document.getElementById("media-copy-btn");
     if (copyBtn) copyBtn.dataset.copy = url;
     const delBtn = document.getElementById("media-delete-btn");
-    if (delBtn) delBtn.dataset.mediaId = id;
-  });
-
-  // --- Delete ---
-  document.addEventListener("click", async (e) => {
-    const btn = (e.target as HTMLElement).closest("#media-delete-btn") as HTMLElement;
-    if (!btn) return;
-    const id = btn.dataset.mediaId;
-    if (!id) return;
-    if (!confirm("Delete this file?")) return;
-    try {
-      await fetch(`/api/media/${id}`, { method: "DELETE", credentials: "include" });
-      location.reload();
-    } catch (err) {
-      alert("Error: " + err.message);
+    if (delBtn) {
+      delBtn.dataset.deleteUrl = `/api/media/${id}`;
+      delBtn.dataset.confirm = name;
     }
   });
+
 </script>

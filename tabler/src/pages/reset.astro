@@ -33,21 +33,3 @@ const token = Astro.url.searchParams.get("token") ?? "";
   </div>
 </BareLayout>
 
-<script>
-  // Validate password confirmation before submit
-  document.addEventListener("submit", (e) => {
-    const f = e.target as HTMLFormElement;
-    if (!f.matches('form[data-api="/api/auth/reset"]')) return;
-    const pw = (f.querySelector('[name="password"]') as HTMLInputElement)?.value;
-    const pw2 = (f.querySelector('[name="password_confirm"]') as HTMLInputElement)?.value;
-    if (pw !== pw2) {
-      e.preventDefault();
-      e.stopPropagation();
-      alert("Passwords do not match");
-      return;
-    }
-    // Remove password_confirm before sending (API doesn't expect it)
-    const confirmField = f.querySelector('[name="password_confirm"]');
-    if (confirmField) (confirmField as HTMLElement).removeAttribute("name");
-  }, true); // capture phase, before ui.ts handler
-</script>

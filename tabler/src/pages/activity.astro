@@ -5,12 +5,9 @@ import Card from "../components/Card.astro";
 import Icon from "../components/Icon.astro";
 import FilterBar from "../components/FilterBar.astro";
 
-// Pobierz activity log z API
-let activity: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/activity?limit=100");
-  if (r.ok) activity = await r.json();
-} catch {}
+import { api } from "../lib/api";
+
+const activity: any[] = await api(Astro, "/api/activity?limit=100");
 
 const actionIcons: Record<string, string> = {
   post_created: "file",

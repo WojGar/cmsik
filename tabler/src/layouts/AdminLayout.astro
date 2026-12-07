@@ -1,7 +1,18 @@
 ---
 import "../styles/global.css";
 import Icon from "../components/Icon.astro";
-import { pageItems } from "../data/site";
+import { PUBLIC_SITE_URL } from "../lib/api";
+
+// Strony szablonu w menu bocznym
+const pageItems = [
+  { name: "Home", slug: "home" },
+  { name: "About", slug: "about" },
+  { name: "Packages", slug: "packages" },
+  { name: "Services", slug: "services" },
+  { name: "Gallery", slug: "gallery" },
+  { name: "Blog", slug: "blog" },
+  { name: "Contact", slug: "contact" },
+];
 
 interface Crumb {
   label: string;
@@ -12,11 +23,18 @@ interface Props {
   crumbs?: Crumb[];
 }
 const { title, crumbs } = Astro.props;
+const user = Astro.locals.user;
+const userName = user.display_name || user.email;
+const initials = userName
+  .split(/[\s@.]+/)
+  .slice(0, 2)
+  .map((w) => w[0]?.toUpperCase() ?? "")
+  .join("");
 const trail: Crumb[] = crumbs ?? [{ label: title }];
 
 const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const inPages = path === "/pages" || path.startsWith("/pages/") || path.startsWith("/pages/edit/") || path.startsWith("/pages/section/");
-const inContent = path === "/messages" || path === "/subscribers" || path === "/menu" || path === "/static-pages";
+const inContent = path === "/messages" || path === "/subscribers" || path === "/menu";
 const pageActive = (slug: string) => path === `/pages/${slug}` || path === `/pages/edit/${slug}` || path.startsWith(`/pages/${slug}/`);
 
 const link = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition";
@@ -96,7 +114,6 @@ const off = "text-[#a8b6c9] hover:bg-[#17263b] hover:text-white";
             <a href="/menu" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/menu" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Menu</a>
             <a href="/messages" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/messages" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Messages</a>
             <a href="/subscribers" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/subscribers" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Subscribers</a>
-            <a href="/static-pages" class={`rounded-md px-2.5 py-2 text-[13px] transition ${path === "/static-pages" ? "bg-accent/10 text-[#6cddd5]" : "text-[#8fa0b7] hover:bg-[#17263b] hover:text-white"}`}>Static pages</a>
           </div>
 
           <a href="/media" class={`${link} ${path === "/media" ? on : off}`}><Icon name="image" class="size-[18px]" /> Media Library</a>
@@ -106,10 +123,10 @@ const off = "text-[#a8b6c9] hover:bg-[#17263b] hover:text-white";
 
         <div class="border-line mt-auto border-t px-2 pt-5">
           <a href="/settings" class="group flex items-center gap-2.5">
-            <div class="grid size-[34px] place-items-center rounded-full bg-[#293d56] font-bold text-[#b9d9e2]">AD</div>
+            <div class="grid size-[34px] place-items-center rounded-full bg-[#293d56] font-bold text-[#b9d9e2]">{initials}</div>
             <div class="min-w-0 flex-1">
-              <div id="admin-display-name" class="text-[13px] font-semibold">Administrator</div>
-              <div id="admin-email" class="text-muted text-[11px] truncate">admin@traveland.com</div>
+              <div class="text-[13px] font-semibold">{userName}</div>
+              <div class="text-muted text-[11px] truncate">{user.email}</div>
             </div>
             <Icon name="settings" class="text-dim size-4 transition group-hover:text-white" />
           </a>
@@ -137,15 +154,15 @@ const off = "text-[#a8b6c9] hover:bg-[#17263b] hover:text-white";
           </div>
 
           <div class="flex items-center gap-3.5">
-            <a href="http://localhost:3000" target="_blank" data-toast="Opens public site in new tab" class="border-line text-[#aebbd0] hover:text-white hidden items-center gap-2 rounded-lg border px-3 py-2 text-xs transition sm:flex">
+            <a href={PUBLIC_SITE_URL} target="_blank" class="border-line text-[#aebbd0] hover:text-white hidden items-center gap-2 rounded-lg border px-3 py-2 text-xs transition sm:flex">
               <Icon name="external" class="size-3.5" /> View website
             </a>
             <div data-dropdown class="relative">
-              <button type="button" data-dropdown-btn class="grid size-[34px] place-items-center rounded-full bg-[#2d5260] text-[11px] font-bold transition hover:brightness-110" aria-label="Account menu">AD</button>
+              <button type="button" data-dropdown-btn class="grid size-[34px] place-items-center rounded-full bg-[#2d5260] text-[11px] font-bold transition hover:brightness-110" aria-label="Account menu">{initials}</button>
               <div data-dropdown-menu hidden class="bg-panel border-line2 absolute right-0 z-30 mt-2 w-52 rounded-xl border p-1.5 shadow-2xl shadow-black/50">
                 <div class="border-line mb-1 border-b px-3 py-2">
-                  <div class="text-[13px] font-semibold" id="admin-dropdown-name">Administrator</div>
-                  <div class="text-muted text-[11px]" id="admin-dropdown-email">admin@traveland.com</div>
+                  <div class="text-[13px] font-semibold">{userName}</div>
+                  <div class="text-muted text-[11px]">{user.email}</div>
                 </div>
                 <a href="/settings" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] hover:bg-white/5"><Icon name="settings" class="text-muted size-4" /> Settings</a>
                 <a href="/activity" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] hover:bg-white/5"><Icon name="clock" class="text-muted size-4" /> Activity log</a>
@@ -179,39 +196,15 @@ const off = "text-[#a8b6c9] hover:bg-[#17263b] hover:text-white";
 
     <script>
       import "../scripts/ui.ts";
-      // --- Auth check (client-side) ---
-      // Jeśli nie ma sesji, przekieruj na /login (z wyjątkiem samej strony /login)
-      (async function () {
-        const path = location.pathname;
-        if (path === "/login") return;
-        try {
-          const r = await fetch("/api/auth/me", { credentials: "include" });
-          if (!r.ok) {
-            location.href = "/login";
-            return;
-          }
-          const data = await r.json();
-          const u = data.user;
-          if (u) {
-            const setName = (id) => { const el = document.getElementById(id); if (el) el.textContent = u.display_name || u.email; };
-            const setEmail = (id) => { const el = document.getElementById(id); if (el) el.textContent = u.email; };
-            setName("admin-display-name"); setEmail("admin-email");
-            setName("admin-dropdown-name"); setEmail("admin-dropdown-email");
-          }
-        } catch (e) {
-          // Express nie działa — nie przekierowuj, zostaw demo
-        }
-      })();
-
+      import { toast } from "../scripts/toast";
       // --- Logout ---
       document.addEventListener("click", async (e) => {
-        const btn = e.target.closest("#logout-btn");
+        const btn = (e.target as HTMLElement).closest("#logout-btn");
         if (!btn) return;
         e.preventDefault();
-        try {
-          await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-        } catch {}
-        location.href = "/login";
+        const res = await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+        if (res.ok) location.href = "/login";
+        else toast("Error: could not sign out", "error");
       });
     </script>
   </body>

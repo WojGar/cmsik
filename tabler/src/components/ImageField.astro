@@ -1,24 +1,33 @@
 ---
+// Pole obrazka: adres URL (zapisywany z formularzem) + upload pliku do biblioteki mediów,
+// który od razu wpisuje adres wgranego pliku. Plik nie jest częścią formularza (input bez name).
 import Icon from "./Icon.astro";
 interface Props {
   label?: string;
   name: string;
-  multiple?: boolean;
+  value?: string;
   hint?: string;
 }
-const { label, name, multiple = false, hint = "PNG, JPG or WebP, up to 10 MB" } = Astro.props;
+const { label, name, value = "", hint = "JPG, PNG, WebP or GIF, up to 10 MB — or paste an image URL" } = Astro.props;
 ---
 
-<div data-image-field data-multiple={multiple ? "1" : "0"}>
+<div data-image-field class="grid gap-2">
   {label && <span class="label">{label}</span>}
-  <div data-image-preview class={`mb-2 grid gap-2 empty:hidden ${multiple ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1"}`}></div>
+  <div class="group relative" >
+    <img data-image-preview src={value} alt="" hidden={!value} class="border-line aspect-video w-full max-w-sm rounded-lg border object-cover" />
+  </div>
+  <div class="flex gap-2">
+    <input type="text" name={name} value={value} data-image-url class="input flex-1" placeholder="/uploads/… or https://…" />
+    <button type="button" data-image-clear class="btn" title="Remove image">×</button>
+  </div>
   <label
     data-dropzone
-    class="border-line2 hover:border-accent data-[drag=true]:border-accent data-[drag=true]:bg-accent/10 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed bg-[#0e1727]/60 px-4 py-6 text-center transition"
+    class="border-line2 hover:border-accent data-[drag=true]:border-accent data-[drag=true]:bg-accent/10 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed bg-[#0e1727]/60 px-4 py-3 text-center transition"
   >
-    <Icon name="upload" class="text-accent-soft size-5" />
-    <span class="text-xs font-semibold">Click to upload <span class="text-muted font-normal">or drag and drop</span></span>
-    <span class="hint">{hint}</span>
-    <input type="file" name={name} accept="image/*" multiple={multiple} class="sr-only" data-image-input />
+    <Icon name="upload" class="text-accent-soft size-4" />
+    <span class="text-xs font-semibold">Upload image <span class="text-muted font-normal">or drag and drop</span></span>
+    <span data-image-status class="text-muted text-xs"></span>
+    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" data-image-upload />
   </label>
+  <span class="hint">{hint}</span>
 </div>

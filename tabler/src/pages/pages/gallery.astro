@@ -3,51 +3,32 @@ import EditorShell from "../../components/EditorShell.astro";
 import Card from "../../components/Card.astro";
 import Field from "../../components/Field.astro";
 import TileRepeater from "../../components/TileRepeater.astro";
+import { api, PUBLIC_SITE_URL } from "../../lib/api";
 
-let galSection: any = null;
-let galleryItems: any[] = [];
-let categories: any[] = [];
-try {
-  const [sRes, cRes] = await Promise.all([
-    fetch("http://localhost:3000/api/sections/gallery/full"),
-    fetch("http://localhost:3000/api/component-categories"),
-  ]);
-  if (sRes.ok) {
-    const secs = await sRes.json();
-    galSection = secs.find((s: any) => s.category === "content") ?? secs[0];
-  }
-  if (cRes.ok) categories = await cRes.json();
-} catch {}
-
-if (galSection) {
-  const full = await fetch(`http://localhost:3000/api/section/${galSection.id}/full`);
-  if (full.ok) {
-    const s = await full.json();
-    galleryItems = s.components.filter((c: any) => c.category === "gallery_item");
-  }
-}
-const galleryItemCatId = categories.find((c: any) => c.name === "gallery_item")?.id ?? 4;
+const [sections, categories] = await Promise.all([api(Astro, "/api/sections/gallery/full"), api(Astro, "/api/component-categories")]);
+const galSection = sections[0];
+if (!galSection) throw new Error("gallery page has no sections");
+const full = await api(Astro, `/api/section/${galSection.id}/full`);
+const galleryItems = full.components.filter((c: any) => c.category === "gallery_item");
+const galleryItemCatId = categories.find((c: any) => c.name === "gallery_item").id;
 ---
 
 <EditorShell
   title="Gallery"
   description="Photos shown on your gallery page."
   crumbs={[{ label: "Pages", href: "/pages" }, { label: "Gallery" }]}
-  status="Published"
-  updated={galSection?.updated_at?.slice(0, 16).replace("T", " ") ?? "—"}
-  urlPrefix="traveland.com/gallery"
-  publishLabel="Save"
-  api={galSection ? `/api/section/${galSection.id}` : undefined}
-  method="PUT"
+  updated={galSection.updated_at?.slice(0, 16)}
+  previewUrl={`${PUBLIC_SITE_URL}/gallery`}
+  api={`/api/section/${galSection.id}`}
 >
   <Card title="Page intro">
-    <Field label="Heading" name="heading" value={galSection?.heading ?? ""} />
-    <Field label="Highlighted word" name="highlighted_word" value={galSection?.highlighted_word ?? ""} />
-    <Field label="Text" name="text" rows={2} value={galSection?.text ?? ""} />
+    <Field label="Heading" name="heading" value={galSection.heading ?? ""} />
+    <Field label="Highlighted word" name="highlighted_word" value={galSection.highlighted_word ?? ""} />
+    <Field label="Text" name="text" rows={2} value={galSection.text ?? ""} />
   </Card>
 
   <Card title="Gallery items" subtitle="Each item is shown as a photo on the Gallery page">
-    {galSection && (
+    {(
       <TileRepeater
         sectionId={galSection.id}
         categoryId={galleryItemCatId}
@@ -62,9 +43,4 @@ const galleryItemCatId = categories.find((c: any) => c.name === "gallery_item")?
     )}
   </Card>
 
-  <Fragment slot="settings">
-    <Card title="Display options">
-      <Field label="Layout" name="layout" value={galSection?.layout ?? "full"} options={["full", "image_left"]} />
-    </Card>
-  </Fragment>
 </EditorShell>

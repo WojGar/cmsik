@@ -1,12 +1,8 @@
 ---
 import PostForm from "../../../components/PostForm.astro";
+import { api } from "../../../lib/api";
 
-// Załaduj kategorie z API (do dropdownu)
-let categories: any[] = [];
-try {
-  const r = await fetch("http://localhost:3000/api/post-categories");
-  if (r.ok) categories = await r.json();
-} catch {}
+const categories = await api(Astro, "/api/post-categories");
 ---
 
-<PostForm categories={categories} api="/api/posts" method="POST" />
+<PostForm categories={categories} />
