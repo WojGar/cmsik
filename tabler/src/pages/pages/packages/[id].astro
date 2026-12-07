@@ -1,0 +1,11 @@
+---
+import PackageForm from "../../../components/PackageForm.astro";
+import { packages } from "../../../data/site";
+
+export function getStaticPaths() {
+  return packages.map((pkg) => ({ params: { id: pkg.id }, props: { pkg } }));
+}
+const { pkg } = Astro.props;
+---
+
+<PackageForm pkg={pkg} />

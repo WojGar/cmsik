@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title><%= settings.site_name %> | About Us</title>
+    <% if (about.meta_description) { %><meta name="description" content="<%= about.meta_description %>"><% } %>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="/assets/images/favicon.png" type="image/png">
+    <link rel="stylesheet" href="/assets/css/bootstrap.4.5.2.min.css">
+    <link rel="stylesheet" href="/assets/css/LineIcons.2.0.css">
+    <link rel="stylesheet" href="/assets/css/default.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/pages.css">
+    <style>
+      :root { --cmsik-accent: <%= settings.accent_color || '#36c6c0' %>; }
+      .main-btn { background-color: var(--cmsik-accent); border-color: var(--cmsik-accent); }
+      .main-btn:hover { background-color: var(--cmsik-accent); filter: brightness(0.92); }
+      a:hover, .more { color: var(--cmsik-accent); }
+      .navbar-nav .nav-item.active a { color: var(--cmsik-accent); }
+      .about-section { padding: 80px 0; }
+      .about-section.bg-light { background: #f8f9fa; }
+      .counter-row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-top: 30px; }
+      .counter-card { text-align: center; min-width: 120px; }
+      .counter-card h3 { font-size: 2.5rem; font-weight: 700; color: var(--cmsik-accent); }
+      .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-top: 30px; }
+      .feature-card { text-align: center; padding: 20px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+      .feature-card .icon { font-size: 2rem; color: var(--cmsik-accent); margin-bottom: 12px; }
+      .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 30px; }
+      .gallery-grid img { width: 100%; border-radius: 8px; }
+    </style>
+</head>
+<body class="inner_page">
+    <section class="header_area">
+        <div class="header_navbar">
+            <div class="container"><nav class="navbar navbar-expand-lg">
+                <a class="navbar-brand" href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a>
+                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#siteNav"><span class="toggler-icon"></span><span class="toggler-icon"></span><span class="toggler-icon"></span></button>
+                <div class="collapse navbar-collapse sub-menu-bar" id="siteNav"><ul class="navbar-nav ml-auto">
+                    <% menu.header.forEach(function(item){ %>
+                    <li class="nav-item <%= item.is_active ? 'active' : '' %>"><a href="<%= item.target_url %>"><%= item.label %></a></li>
+                    <% }) %>
+                </ul></div>
+            </nav></div>
+        </div>
+        <div class="page_banner"><div class="container"><h1>About <%= settings.site_name %></h1><p><a href="/">Home</a> <span class="mx-2">/</span> About Us</p></div></div>
+    </section>
+
+    <!-- Main About section -->
+    <section class="about-section">
+        <div class="container">
+            <% if (about.layout === 'full') { %>
+                <!-- Full width -->
+                <div class="text-center">
+                    <% if (about.heading) { %>
+                    <div class="section_title"><h3 class="title"><%= about.heading %> <% if (about.highlighted_word) { %><span><%= about.highlighted_word %></span><% } %></h3></div>
+                    <% } %>
+                    <% if (about.secondary_text) { %><p class="text-muted lead mb-3"><%= about.secondary_text %></p><% } %>
+                    <% if (about.text) { %><p><%- about.text %></p><% } %>
+                </div>
+                <% if (about.image && counters.length === 0 && services.length === 0) { %>
+                <div class="text-center mt-4"><img src="<%= about.image %>" alt="<%= about.heading %>" style="max-width: 100%; border-radius: 8px;"></div>
+                <% } %>
+                <% if (about.button_text || about.button2_text) { %>
+                <div class="text-center mt-4">
+                    <% if (about.button_text) { %><a class="main-btn" href="<%= about.button_url %>"><%= about.button_text %></a><% } %>
+                    <% if (about.button2_text) { %><a class="main-btn ml-2" href="<%= about.button2_url %>" style="background: transparent; border: 2px solid var(--cmsik-accent); color: var(--cmsik-accent);"><%= about.button2_text %></a><% } %>
+                </div>
+                <% } %>
+            <% } else { %>
+                <!-- Image left -->
+                <div class="row align-items-center">
+                    <div class="col-lg-6">
+                        <% if (about.image) { %><img src="<%= about.image %>" alt="<%= about.heading %>" style="width: 100%; border-radius: 8px;"><% } %>
+                    </div>
+                    <div class="col-lg-6">
+                        <% if (about.heading) { %>
+                        <div class="section_title"><h3 class="title"><%= about.heading %> <% if (about.highlighted_word) { %><span><%= about.highlighted_word %></span><% } %></h3></div>
+                        <% } %>
+                        <% if (about.secondary_text) { %><p class="text-muted lead mb-3"><%= about.secondary_text %></p><% } %>
+                        <% if (about.text) { %><p><%- about.text %></p><% } %>
+                        <% if (about.button_text || about.button2_text) { %>
+                        <div class="mt-3">
+                            <% if (about.button_text) { %><a class="main-btn" href="<%= about.button_url %>"><%= about.button_text %></a><% } %>
+                            <% if (about.button2_text) { %><a class="ml-2" href="<%= about.button2_url %>" style="color: var(--cmsik-accent); font-weight: 600;"><%= about.button2_text %></a><% } %>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- Counters -->
+            <% if (counters.length > 0) { %>
+            <div class="counter-row">
+                <% counters.forEach(function(c){ %>
+                <div class="counter-card"><h3><%= c.value %></h3><p><%= c.label %></p></div>
+                <% }) %>
+            </div>
+            <% } %>
+        </div>
+    </section>
+
+    <!-- Feature cards (services) -->
+    <% if (services.length > 0) { %>
+    <section class="about-section bg-light">
+        <div class="container">
+            <div class="feature-grid">
+                <% services.forEach(function(s){ %>
+                <div class="feature-card">
+                    <% if (s.icon) { %><div class="icon"><i class="lni <%= s.icon %>"></i></div><% } %>
+                    <h4><%= s.title %></h4>
+                    <p><%= s.text %></p>
+                </div>
+                <% }) %>
+            </div>
+        </div>
+    </section>
+    <% } %>
+
+    <!-- Gallery images -->
+    <% if (galleryItems.length > 0) { %>
+    <section class="about-section">
+        <div class="container">
+            <div class="gallery-grid">
+                <% galleryItems.forEach(function(g){ %>
+                <div>
+                    <% if (g.image) { %><img src="<%= g.image %>" alt="<%= g.title %>"><% } %>
+                    <% if (g.title) { %><p class="text-center mt-2 text-muted small"><%= g.title %></p><% } %>
+                </div>
+                <% }) %>
+            </div>
+        </div>
+    </section>
+    <% } %>
+
+    <section class="footer_area"><div class="footer_widget pt-80 pb-80"><div class="container text-center"><a href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a><p class="mt-30">Thoughtful travel planning for curious people.</p><a class="main-btn mt-20" href="/contact.html">Plan your trip</a></div></div></section>
+    <script src="/assets/js/vendor/jquery-1.12.4.min.js"></script><script src="/assets/js/popper.min.js"></script><script src="/assets/js/bootstrap.4.5.2.min.js"></script><script src="/assets/js/main.js"></script>
+</body>
+</html>

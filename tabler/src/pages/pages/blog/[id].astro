@@ -1,0 +1,24 @@
+---
+import PostForm from "../../../components/PostForm.astro";
+
+// SSR mode — czytamy ID prosto z URL, nie potrzebujemy getStaticPaths
+const postId = Astro.params.id;
+
+let post: any = null;
+let categories: any[] = [];
+try {
+  const [pRes, cRes] = await Promise.all([
+    fetch(`http://localhost:3000/api/posts/${postId}`),
+    fetch("http://localhost:3000/api/post-categories"),
+  ]);
+  if (pRes.ok) post = await pRes.json();
+  if (cRes.ok) categories = await cRes.json();
+} catch {}
+
+// Jeśli post nie istnieje albo API nie działa — przekieruj na listę postów
+if (!post) {
+  return Astro.redirect("/pages/blog");
+}
+---
+
+<PostForm post={post} categories={categories} api={`/api/posts/${postId}`} method="PUT" />

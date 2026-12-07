@@ -1,0 +1,83 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import Toggle from "../../components/Toggle.astro";
+import Repeater from "../../components/Repeater.astro";
+
+// Pobierz sekcję Contact intro + settings
+let contactSection: any = null;
+let settings: Record<string, string> = {};
+try {
+  const [sRes, setRes] = await Promise.all([
+    fetch("http://localhost:3000/api/sections/contact/full"),
+    fetch("http://localhost:3000/api/settings"),
+  ]);
+  if (sRes.ok) {
+    const secs = await sRes.json();
+    contactSection = secs.find((s: any) => s.category === "content") ?? secs[0];
+  }
+  if (setRes.ok) settings = await setRes.json();
+} catch {}
+
+let openingHours: { days: string; hours: string }[] = [];
+try {
+  openingHours = JSON.parse(settings.opening_hours || "[]");
+} catch {}
+---
+
+<EditorShell
+  title="Contact"
+  description="Contact details, opening hours and form settings."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Contact" }]}
+  status="Published"
+  updated={contactSection?.updated_at?.slice(0, 16).replace("T", " ") ?? "—"}
+  urlPrefix="traveland.com/contact"
+  publishLabel="Save"
+  api={contactSection ? `/api/section/${contactSection.id}` : undefined}
+  method="PUT"
+>
+  <Card title="Page intro">
+    <Field label="Heading" name="heading" value={contactSection?.heading ?? ""} />
+    <Field label="Highlighted word" name="highlighted_word" value={contactSection?.highlighted_word ?? ""} />
+    <Field label="Text" name="text" rows={2} value={contactSection?.text ?? ""} />
+  </Card>
+
+  <Card title="Contact details" >
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Email" name="contact_email" type="email" value={settings.contact_email || ""} />
+      <Field label="Phone" name="phone" type="tel" value={settings.phone || ""} />
+      <Field label="WhatsApp" name="whatsapp" type="tel" value={settings.whatsapp || ""} placeholder="+48 …" />
+      <Field label="City / country" name="city" value={settings.city || ""} />
+    </div>
+    <Field label="Street address" name="address" rows={2} value={settings.address || ""} />
+  </Card>
+
+  <Card title="Opening hours">
+    <Repeater
+      addLabel="Add hours"
+      prefill={openingHours}
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <Field label="Days" name="hours[days]" />
+        <Field label="Hours" name="hours[hours]" />
+      </div>
+    </Repeater>
+    <p class="text-muted text-[11px] mt-2">Note: opening hours are saved as a JSON setting. Edit the values above, then save.</p>
+  </Card>
+
+  <Card title="Contact form">
+    <Field label="Send messages to" name="contact_form_recipient" type="email" value={settings.contact_form_recipient || ""} />
+    <Field label="Email subject prefix" name="contact_form_subject_prefix" value={settings.contact_form_subject_prefix || ""} />
+    <Field label="Success message" name="contact_form_success_message" rows={2} value={settings.contact_form_success_message || ""} />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Social links">
+      <Field label="Facebook" name="social_facebook" value={settings.social_facebook || ""} />
+      <Field label="Instagram" name="social_instagram" value={settings.social_instagram || ""} />
+      <Field label="Twitter / X" name="social_twitter" value={settings.social_twitter || ""} />
+      <Field label="LinkedIn" name="social_linkedin" value={settings.social_linkedin || ""} />
+    </Card>
+  </Fragment>
+</EditorShell>

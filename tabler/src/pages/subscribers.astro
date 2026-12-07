@@ -1,0 +1,73 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import Icon from "../components/Icon.astro";
+import FilterBar from "../components/FilterBar.astro";
+
+let subscribers: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/subscribers");
+  if (r.ok) subscribers = await r.json();
+} catch {}
+---
+
+<AdminLayout title="Subscribers" crumbs={[{ label: "Subscribers" }]}>
+  <PageHeader eyebrow="Content" title="Newsletter subscribers" description={`${subscribers.length} emails collected from the footer signup form.`}>
+    <a slot="actions" href="/" class="btn"><Icon name="dashboard" class="size-3.5" /> Dashboard</a>
+  </PageHeader>
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search emails…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th">Email</th>
+              <th class="th">Subscribed at</th>
+              <th class="th text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {subscribers.length === 0 ? (
+              <tr><td colspan="3" class="text-muted p-12 text-center text-[13px]">No subscribers yet. The newsletter form is in the footer of the public site.</td></tr>
+            ) : (
+              subscribers.map((s) => (
+                <tr data-row data-text={s.email.toLowerCase()} class="border-line/70 border-b transition last:border-0 hover:bg-white/[0.02]">
+                  <td class="td font-semibold">{s.email}</td>
+                  <td class="td text-muted">{s.created_at?.slice(0, 16).replace("T", " ")}</td>
+                  <td class="td">
+                    <div class="flex justify-end gap-1">
+                      <button type="button" class="icon-btn hover:!text-danger" title="Delete" data-action="delete-subscriber" data-id={s.id} data-confirm={s.email}><Icon name="trash" class="size-4" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No subscribers match your search.</p>
+    </div>
+  </Card>
+</AdminLayout>
+
+<script>
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action='delete-subscriber']");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const okBtn = document.querySelector("[data-confirm-ok]");
+    if (okBtn) {
+      okBtn.addEventListener("click", async () => {
+        try {
+          await fetch(`/api/subscribers/${id}`, { method: "DELETE", credentials: "include" });
+          location.reload();
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      }, { once: true });
+    }
+  });
+</script>

@@ -1,0 +1,24 @@
+---
+import Icon from "./Icon.astro";
+interface Props {
+  label?: string;
+  name: string;
+  multiple?: boolean;
+  hint?: string;
+}
+const { label, name, multiple = false, hint = "PNG, JPG or WebP, up to 10 MB" } = Astro.props;
+---
+
+<div data-image-field data-multiple={multiple ? "1" : "0"}>
+  {label && <span class="label">{label}</span>}
+  <div data-image-preview class={`mb-2 grid gap-2 empty:hidden ${multiple ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1"}`}></div>
+  <label
+    data-dropzone
+    class="border-line2 hover:border-accent data-[drag=true]:border-accent data-[drag=true]:bg-accent/10 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed bg-[#0e1727]/60 px-4 py-6 text-center transition"
+  >
+    <Icon name="upload" class="text-accent-soft size-5" />
+    <span class="text-xs font-semibold">Click to upload <span class="text-muted font-normal">or drag and drop</span></span>
+    <span class="hint">{hint}</span>
+    <input type="file" name={name} accept="image/*" multiple={multiple} class="sr-only" data-image-input />
+  </label>
+</div>

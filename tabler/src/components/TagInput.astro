@@ -1,0 +1,20 @@
+---
+interface Props {
+  label?: string;
+  name: string;
+  values?: string[];
+  placeholder?: string;
+  hint?: string;
+}
+const { label, name, values = [], placeholder = "Type and press Enter", hint } = Astro.props;
+---
+
+<div data-chips data-values={values.join(",")}>
+  {label && <span class="label">{label}</span>}
+  <div class="border-line focus-within:border-accent focus-within:ring-accent/20 flex flex-wrap items-center gap-1.5 rounded-lg border bg-[#0e1727] p-2 focus-within:ring-2">
+    <span data-chips-list class="contents"></span>
+    <input data-chips-input type="text" placeholder={placeholder} class="placeholder:text-dim min-w-[90px] flex-1 bg-transparent px-1 py-0.5 text-[13px] outline-none" />
+  </div>
+  <input type="hidden" name={name} data-chips-value value={values.join(",")} />
+  {hint && <p class="hint mt-1.5">{hint}</p>}
+</div>

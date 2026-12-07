@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><title><%= settings.site_name %> | Gallery</title><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="/assets/images/favicon.png" type="image/png"><link rel="stylesheet" href="/assets/css/bootstrap.4.5.2.min.css"><link rel="stylesheet" href="/assets/css/LineIcons.2.0.css"><link rel="stylesheet" href="/assets/css/default.css"><link rel="stylesheet" href="/assets/css/style.css"><link rel="stylesheet" href="/assets/css/pages.css">
+    <style>
+      :root { --cmsik-accent: <%= settings.accent_color || '#36c6c0' %>; }
+      .main-btn { background-color: var(--cmsik-accent); border-color: var(--cmsik-accent); }
+      .main-btn:hover { background-color: var(--cmsik-accent); filter: brightness(0.92); }
+      a:hover, .more { color: var(--cmsik-accent); }
+      .navbar-nav .nav-item.active a { color: var(--cmsik-accent); }
+    </style>
+</head>
+<body class="inner_page">
+    <section class="header_area">
+        <div class="header_navbar"><div class="container"><nav class="navbar navbar-expand-lg"><a class="navbar-brand" href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a><button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#siteNav"><span class="toggler-icon"></span><span class="toggler-icon"></span><span class="toggler-icon"></span></button><div class="collapse navbar-collapse sub-menu-bar" id="siteNav"><ul class="navbar-nav ml-auto"><% menu.header.forEach(function(item){ %><li class="nav-item <%= item.is_active ? 'active' : '' %>"><a href="<%= item.target_url %>"><%= item.label %></a></li><% }) %></ul></div></nav></div></div>
+        <div class="page_banner"><div class="container"><h1>Travel Gallery</h1><p><a href="/">Home</a> <span class="mx-2">/</span> Gallery</p></div></div>
+    </section>
+    <section class="content_section bg_light"><div class="container">
+        <div class="section_title text-center"><h3 class="title"><%= galSection.heading %> <span><%= galSection.highlighted_word %></span></h3><p><%= galSection.text %></p></div>
+        <div class="row">
+            <% galleryItems.forEach(function(g, i){ %>
+            <div class="<%= i < 2 ? 'col-md-6' : 'col-md-4' %> mt-30"><div class="gallery_item"><img src="<%= g.image %>" alt="<%= g.title %>"></div></div>
+            <% }) %>
+            <% if (galleryItems.length === 0) { %>
+            <div class="col-12"><p class="text-center text-muted py-5">No images yet.</p></div>
+            <% } %>
+        </div>
+    </div></section>
+    <section class="footer_area"><div class="footer_widget pt-80 pb-80"><div class="container text-center"><a href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a></div></div></section>
+    <script src="/assets/js/vendor/jquery-1.12.4.min.js"></script><script src="/assets/js/popper.min.js"></script><script src="/assets/js/bootstrap.4.5.2.min.js"></script><script src="/assets/js/main.js"></script>
+</body>
+</html>

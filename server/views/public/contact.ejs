@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><title><%= settings.site_name %> | Contact</title><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="/assets/images/favicon.png" type="image/png"><link rel="stylesheet" href="/assets/css/bootstrap.4.5.2.min.css"><link rel="stylesheet" href="/assets/css/LineIcons.2.0.css"><link rel="stylesheet" href="/assets/css/default.css"><link rel="stylesheet" href="/assets/css/style.css"><link rel="stylesheet" href="/assets/css/pages.css">
+    <style>
+      :root { --cmsik-accent: <%= settings.accent_color || '#36c6c0' %>; }
+      .main-btn { background-color: var(--cmsik-accent); border-color: var(--cmsik-accent); }
+      .main-btn:hover { background-color: var(--cmsik-accent); filter: brightness(0.92); }
+      a:hover, .more { color: var(--cmsik-accent); }
+      .navbar-nav .nav-item.active a { color: var(--cmsik-accent); }
+      .contact-section { padding: 60px 0; }
+      .contact-info-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .contact-info-item i { color: var(--cmsik-accent); font-size: 1.2rem; }
+      .contact-form-wrapper { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .form-grid input, .form-grid select, .form-grid textarea {
+        width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px;
+        font-size: 14px; outline: none; transition: border-color 0.2s;
+      }
+      .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--cmsik-accent); }
+      .form-grid textarea { resize: vertical; min-height: 120px; }
+      .form-grid label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+      .contact-submit { margin-top: 16px; }
+      .form-message { margin-top: 16px; padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+      .form-message.success { background: #d4edda; color: #155724; }
+      .form-message.error { background: #f8d7da; color: #721c24; }
+      @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="inner_page">
+    <section class="header_area">
+        <div class="header_navbar"><div class="container"><nav class="navbar navbar-expand-lg"><a class="navbar-brand" href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a><button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#siteNav"><span class="toggler-icon"></span><span class="toggler-icon"></span><span class="toggler-icon"></span></button><div class="collapse navbar-collapse sub-menu-bar" id="siteNav"><ul class="navbar-nav ml-auto"><% menu.header.forEach(function(item){ %><li class="nav-item <%= item.is_active ? 'active' : '' %>"><a href="<%= item.target_url %>"><%= item.label %></a></li><% }) %></ul></div></nav></div></div>
+        <div class="page_banner"><div class="container"><h1><%= contactSection?.heading || "Contact" %> <span><%= contactSection?.highlighted_word || "" %></span></h1><p><a href="/">Home</a> <span class="mx-2">/</span> Contact</p></div></div>
+    </section>
+    <section class="contact-section"><div class="container"><div class="row">
+        <div class="col-lg-5">
+            <div class="section_title"><h3 class="title"><%= contactSection?.heading || "" %> <span><%= contactSection?.highlighted_word || "" %></span></h3><p><%= contactSection?.text || "" %></p></div>
+            <% if (settings.phone) { %><div class="contact-info-item"><i class="lni lni-phone"></i><span><%= settings.phone %></span></div><% } %>
+            <% if (settings.contact_email) { %><div class="contact-info-item"><i class="lni lni-envelope"></i><span><%= settings.contact_email %></span></div><% } %>
+            <% if (settings.address) { %><div class="contact-info-item"><i class="lni lni-map-marker"></i><span><%= settings.address %></span></div><% } %>
+            <% if (openingHours.length > 0) { %>
+            <div class="mt-4">
+              <h5>Opening hours</h5>
+              <% openingHours.forEach(function(oh) { %>
+                <p class="mb-1 text-muted"><%= oh.days %>: <%= oh.hours %></p>
+              <% }) %>
+            </div>
+            <% } %>
+        </div>
+        <div class="col-lg-7">
+            <div class="contact-form-wrapper">
+                <form id="contact-form">
+                    <div class="form-grid">
+                        <div>
+                            <label for="cf-name">Name *</label>
+                            <input id="cf-name" type="text" name="name" placeholder="Your name" required>
+                        </div>
+                        <div>
+                            <label for="cf-phone">Phone</label>
+                            <input id="cf-phone" type="text" name="phone" placeholder="+48 123 456 789">
+                        </div>
+                        <div>
+                            <label for="cf-email">Email *</label>
+                            <input id="cf-email" type="email" name="email" placeholder="you@example.com" required>
+                        </div>
+                        <div>
+                            <label for="cf-trip">Trip</label>
+                            <select id="cf-trip" name="country">
+                                <option value="" selected disabled>Select trip</option>
+                                <option value="Trip 1">Trip 1</option>
+                                <option value="Trip 2">Trip 2</option>
+                                <option value="Trip 3">Trip 3</option>
+                            </select>
+                        </div>
+                        <div class="full">
+                            <label for="cf-message">Message *</label>
+                            <textarea id="cf-message" name="message" placeholder="Tell us about your trip" required></textarea>
+                        </div>
+                    </div>
+                    <div class="contact-submit">
+                        <button type="submit" class="main-btn">Send Message</button>
+                    </div>
+                    <div class="form-message" id="cf-msg" hidden></div>
+                </form>
+            </div>
+        </div>
+    </div></div></section>
+    <section class="footer_area"><div class="footer_widget pt-80 pb-80"><div class="container text-center"><a href="/"><img src="<%= settings.logo_url %>" alt="<%= settings.site_name %>"></a></div></div></section>
+    <script src="/assets/js/vendor/jquery-1.12.4.min.js"></script><script src="/assets/js/popper.min.js"></script><script src="/assets/js/bootstrap.4.5.2.min.js"></script><script src="/assets/js/main.js"></script>
+    <script>
+    (function() {
+        var cf = document.getElementById('contact-form');
+        if (!cf) return;
+        cf.addEventListener('submit', function(e){
+            e.preventDefault();
+            // Collect form data as JSON (not FormData — Express expects JSON)
+            var data = {};
+            new FormData(cf).forEach(function(v, k) { data[k] = v; });
+            var msgEl = document.getElementById('cf-msg');
+            fetch('/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+                if (msgEl) {
+                    msgEl.hidden = false;
+                    msgEl.textContent = j.message || j.error || '';
+                    msgEl.className = 'form-message ' + (j.error ? 'error' : 'success');
+                }
+                if (!j.error) cf.reset();
+            })
+            .catch(function(err){
+                if (msgEl) {
+                    msgEl.hidden = false;
+                    msgEl.textContent = 'Network error: ' + err.message;
+                    msgEl.className = 'form-message error';
+                }
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

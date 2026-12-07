@@ -1,0 +1,20 @@
+node_modules/
+*.log
+.DS_Store
+
+# SQLite
+server/db/*.sqlite
+server/db/*.sqlite-shm
+server/db/*.sqlite-wal
+
+# Uploads
+server/public/uploads/*
+!server/public/uploads/.gitkeep
+
+# Astro build
+tabler/dist/
+tabler/.astro/
+
+# Editor
+.vscode/
+.idea/

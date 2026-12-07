@@ -1,0 +1,109 @@
+---
+import AdminLayout from "../layouts/AdminLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import Card from "../components/Card.astro";
+import Icon from "../components/Icon.astro";
+import FilterBar from "../components/FilterBar.astro";
+
+// Pobierz activity log z API
+let activity: any[] = [];
+try {
+  const r = await fetch("http://localhost:3000/api/activity?limit=100");
+  if (r.ok) activity = await r.json();
+} catch {}
+
+const actionIcons: Record<string, string> = {
+  post_created: "file",
+  post_updated: "pencil",
+  post_deleted: "trash",
+  settings_updated: "settings",
+  home_updated: "home",
+  menu_created: "plus",
+  menu_updated: "pencil",
+  menu_deleted: "trash",
+  component_created: "plus",
+  component_updated: "pencil",
+  component_deleted: "trash",
+  page_created: "plus",
+  page_updated: "pencil",
+  page_deleted: "trash",
+  message_received: "mail",
+  message_read: "check",
+  message_deleted: "trash",
+  subscriber_added: "sparkles",
+  subscriber_deleted: "trash",
+  password_reset_requested: "settings",
+  password_reset_completed: "check",
+};
+
+const actionLabels: Record<string, string> = {
+  post_created: "Post created",
+  post_updated: "Post updated",
+  post_deleted: "Post deleted",
+  settings_updated: "Settings updated",
+  home_updated: "Home section updated",
+  menu_created: "Menu item created",
+  menu_updated: "Menu item updated",
+  menu_deleted: "Menu item deleted",
+  component_created: "Tile created",
+  component_updated: "Tile updated",
+  component_deleted: "Tile deleted",
+  page_created: "Page created",
+  page_updated: "Page updated",
+  page_deleted: "Page deleted",
+  message_received: "Message received",
+  message_read: "Message marked as read",
+  message_deleted: "Message deleted",
+  subscriber_added: "New subscriber",
+  subscriber_deleted: "Subscriber deleted",
+  password_reset_requested: "Password reset requested",
+  password_reset_completed: "Password reset completed",
+};
+---
+
+<AdminLayout title="Activity log" crumbs={[{ label: "Activity log" }]}>
+  <PageHeader eyebrow="Workspace" title="Activity log" description={`${activity.length} recent events across your website.`}>
+    <a slot="actions" href="/" class="btn"><Icon name="dashboard" class="size-3.5" /> Dashboard</a>
+  </PageHeader>
+
+  <Card body={false}>
+    <div data-filter>
+      <FilterBar placeholder="Search activity…" />
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-[13px]">
+          <thead class="border-line text-dim border-b text-[11px] tracking-wider uppercase">
+            <tr>
+              <th class="th w-[40px]"></th>
+              <th class="th">Action</th>
+              <th class="th">Entity</th>
+              <th class="th">User</th>
+              <th class="th">Detail</th>
+              <th class="th">When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activity.length === 0 ? (
+              <tr><td colspan="6" class="text-muted p-12 text-center text-[13px]">No activity yet. Start editing content to see events here.</td></tr>
+            ) : (
+              activity.map((a) => (
+                <tr data-row data-text={`${a.action} ${a.entity_title || ""} ${a.user_email || ""}`.toLowerCase()} class="border-line/70 border-b last:border-0 hover:bg-white/[0.02]">
+                  <td class="td">
+                    <span class="text-accent-soft grid size-7 place-items-center rounded-md bg-[#1c3446]">
+                      <Icon name={actionIcons[a.action] || "sparkles"} class="size-3.5" />
+                    </span>
+                  </td>
+                  <td class="td font-semibold">{actionLabels[a.action] || a.action}</td>
+                  <td class="td text-muted">{a.entity_title || "—"}</td>
+                  <td class="td text-muted">{a.user_email || "guest"}</td>
+                  <td class="td text-muted max-w-xs truncate">{a.detail || ""}</td>
+                  <td class="td text-muted whitespace-nowrap">{a.created_at?.slice(0, 16).replace("T", " ")}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p data-empty hidden class="text-muted p-8 text-center text-[13px]">No events match your search.</p>
+    </div>
+  </Card>
+</AdminLayout>

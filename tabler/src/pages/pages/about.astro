@@ -1,0 +1,128 @@
+---
+import EditorShell from "../../components/EditorShell.astro";
+import Card from "../../components/Card.astro";
+import Field from "../../components/Field.astro";
+import Toggle from "../../components/Toggle.astro";
+import TileRepeater from "../../components/TileRepeater.astro";
+
+// Pobierz sekcję About (id=2, na home — współdzielony rekord z landing page About)
+let about: any = null;
+let categories: any[] = [];
+try {
+  const [sRes, cRes] = await Promise.all([
+    fetch("http://localhost:3000/api/section/2/full"),
+    fetch("http://localhost:3000/api/component-categories"),
+  ]);
+  if (sRes.ok) about = await sRes.json();
+  if (cRes.ok) categories = await cRes.json();
+} catch {}
+
+if (about) {
+  // Filter components by category
+  about.counters = about.components.filter((c: any) => c.category === "counter");
+  about.services = about.components.filter((c: any) => c.category === "service");
+  about.galleryItems = about.components.filter((c: any) => c.category === "gallery_item");
+}
+const counterCatId = categories.find((c: any) => c.name === "counter")?.id ?? 1;
+const serviceCatId = categories.find((c: any) => c.name === "service")?.id ?? 2;
+const galleryItemCatId = categories.find((c: any) => c.name === "gallery_item")?.id ?? 4;
+
+const iconOptions = [
+  "lni-apartment", "lni-plane", "lni-ship", "lni-car-alt",
+  "lni-map", "lni-compass", "lni-shield", "lni-heart",
+  "lni-star", "lni-sun", "lni-camera", "lni-hotel",
+];
+---
+
+<EditorShell
+  title="About"
+  description="Your company story, numbers and features. This section is shared between the homepage and the About landing page."
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "About" }]}
+  status="Published"
+  updated={about?.updated_at?.slice(0, 16).replace("T", " ") ?? "—"}
+  urlPrefix="traveland.com/about"
+  publishLabel="Save"
+  api={about ? `/api/section/${about.id}` : undefined}
+  method="PUT"
+>
+  <!-- Main content -->
+  <Card title="Section content">
+    <Field label="Heading" name="heading" value={about?.heading ?? ""} hint="The main title text (without the highlighted word)" />
+    <Field label="Highlighted word" name="highlighted_word" value={about?.highlighted_word ?? ""} hint="Must be a substring of the heading — shown in accent color" />
+    <Field label="Text" name="text" rows={4} value={about?.text ?? ""} />
+  </Card>
+
+  <!-- Optional fields -->
+  <Card title="Optional fields" subtitle="Additional content — leave empty if not needed">
+    <Field label="Secondary text (subtitle)" name="secondary_text" value={about?.secondary_text ?? ""} hint="Displayed below the main text — optional" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Primary button text" name="button_text" value={about?.button_text ?? ""} />
+      <Field label="Primary button link" name="button_url" value={about?.button_url ?? ""} />
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Field label="Secondary button text" name="button2_text" value={about?.button2_text ?? ""} hint="Optional — second CTA" />
+      <Field label="Secondary button link" name="button2_url" value={about?.button2_url ?? ""} />
+    </div>
+    <Field label="Image URL" name="image" value={about?.image ?? ""} hint="Background/side image for the About section" />
+    <Field label="SEO meta description" name="meta_description" value={about?.meta_description ?? ""} hint="Optional — for search engines" />
+  </Card>
+
+  <!-- Components: Counters -->
+  <Card title="Counters" subtitle="The numbers shown below the About text (e.g. 534 Trips Done)">
+    {about && (
+      <TileRepeater
+        sectionId={about.id}
+        categoryId={counterCatId}
+        categoryName="counter"
+        tiles={about.counters || []}
+        fields={[
+          { name: "value", label: "Value", placeholder: "534" },
+          { name: "label", label: "Label", placeholder: "Trips Done" },
+        ]}
+        addLabel="Add counter"
+      />
+    )}
+  </Card>
+
+  <!-- Components: Service cards -->
+  <Card title="Feature cards" subtitle="Optional — service/feature cards shown in the About section">
+    {about && (
+      <TileRepeater
+        sectionId={about.id}
+        categoryId={serviceCatId}
+        categoryName="service"
+        tiles={about.services || []}
+        fields={[
+          { name: "icon", label: "Icon", type: "select", options: iconOptions },
+          { name: "title", label: "Title", placeholder: "Local expert guides" },
+          { name: "text", label: "Description", type: "textarea", placeholder: "Short description" },
+        ]}
+        addLabel="Add feature card"
+      />
+    )}
+  </Card>
+
+  <!-- Components: Gallery items -->
+  <Card title="Gallery images" subtitle="Optional — images shown in the About section">
+    {about && (
+      <TileRepeater
+        sectionId={about.id}
+        categoryId={galleryItemCatId}
+        categoryName="gallery_item"
+        tiles={about.galleryItems || []}
+        fields={[
+          { name: "title", label: "Caption", placeholder: "Mountain landscape" },
+          { name: "image", label: "Image URL", placeholder: "/assets/images/hero-area.jpg" },
+        ]}
+        addLabel="Add image"
+      />
+    )}
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Display options">
+      <Field label="Layout" name="layout" value={about?.layout ?? "image_left"} options={["image_left", "full"]} />
+      <Toggle label="Visible on page" name="is_visible" checked={about?.is_visible ?? true} description="Show/hide this section" />
+    </Card>
+  </Fragment>
+</EditorShell>

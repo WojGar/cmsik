@@ -1,0 +1,64 @@
+---
+import EditorShell from "./EditorShell.astro";
+import Card from "./Card.astro";
+import Field from "./Field.astro";
+import RichText from "./RichText.astro";
+import Toggle from "./Toggle.astro";
+import { authors } from "../data/site";
+
+interface Category { id: number; name: string; slug: string; }
+interface Props {
+  post?: any;
+  categories?: Category[];
+  api?: string;
+  method?: string;
+}
+const { post, categories = [], api, method = "POST" } = Astro.props;
+const isNew = !post;
+const name = post?.title ?? "New post";
+const catOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
+---
+
+<EditorShell
+  title={name}
+  eyebrow={isNew ? "Write a post" : "Edit post"}
+  description={isNew ? "Create a new blog article." : `By ${post.author ?? "—"} · ${post.published_at?.slice(0, 10) ?? "—"}`}
+  crumbs={[{ label: "Pages", href: "/pages" }, { label: "Blog", href: "/pages/blog" }, { label: name }]}
+  status={post?.is_published ? "Published" : "Draft"}
+  updated={post?.updated_at?.slice(0, 16).replace("T", " ") ?? "Not saved yet"}
+  urlPrefix={`traveland.com/post/${post?.id ?? "…"}`}
+  publishLabel={isNew ? "Publish post" : "Update post"}
+  api={api}
+  method={method}
+>
+  <Card title="Post">
+    <Field label="Title" name="title" value={post?.title ?? ""} placeholder="Give your post a headline" required attrs={{ "data-slug-src": "post" }} />
+    <Field label="URL slug" name="slug" value={post?.slug ?? ""} prefix="/post/" attrs={{ "data-slug-dst": "post" }} />
+    <Field label="Excerpt" name="excerpt" rows={2} max={200} value={post?.excerpt ?? ""} placeholder="A short teaser that appears on the blog list." />
+    <RichText
+      label="Content"
+      name="body"
+      minHeight="340px"
+      value={post?.body ?? "<p>Write your article here. Use the toolbar to add headings, lists and links.</p>"}
+    />
+  </Card>
+
+  <Card title="Image">
+    <Field label="Image URL" name="image" value={post?.image ?? ""} placeholder="/assets/images/blog-1.jpg or https://…" hint="Path to the post's cover image" />
+  </Card>
+
+  <Fragment slot="settings">
+    <Card title="Discussion & visibility">
+      <Toggle label="Allow comments" name="comments" checked />
+      <Toggle label="Show author box" name="author_box" checked />
+      <Toggle label="Pin to top of the blog" name="pinned" />
+    </Card>
+  </Fragment>
+
+  <Fragment slot="aside">
+    <Card title="Organisation">
+      <Field label="Category" name="category_id" value={post?.category_id ? String(post.category_id) : ""} options={catOptions} />
+      <Field label="Author" name="author" value={post?.author ?? "Administrator"} options={authors} />
+    </Card>
+  </Fragment>
+</EditorShell>

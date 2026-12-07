@@ -1,0 +1,101 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import Card from "../../../components/Card.astro";
+import Field from "../../../components/Field.astro";
+import TileRepeater from "../../../components/TileRepeater.astro";
+import Icon from "../../../components/Icon.astro";
+
+const sectionId = Astro.params.id;
+
+// Pobierz sekcję + kategorie komponentów
+let section: any = null;
+let categories: any[] = [];
+try {
+  const [sRes, cRes] = await Promise.all([
+    fetch(`http://localhost:3000/api/section/${sectionId}/full`),
+    fetch("http://localhost:3000/api/component-categories"),
+  ]);
+  if (sRes.ok) section = await sRes.json();
+  if (cRes.ok) categories = await cRes.json();
+} catch {}
+
+if (!section) {
+  return Astro.redirect("/pages");
+}
+
+// Pobierz nazwę strony dla breadcrumb
+let pageTitle = "Section";
+try {
+  const r = await fetch(`http://localhost:3000/api/pages/all`);
+  if (r.ok) {
+    const pages = await r.json();
+    const found = pages.find((p: any) => p.slug === section.page_id); // nie idealne, ale działa
+  }
+} catch {}
+
+// Grupuj komponenty po kategorii
+const componentsByCategory = {};
+if (section.components) {
+  for (const c of section.components) {
+    if (!componentsByCategory[c.category]) componentsByCategory[c.category] = [];
+    componentsByCategory[c.category].push(c);
+  }
+}
+
+const categoryConfig = {
+  counter: { label: "Counters", fields: [{ name: "value", label: "Value" }, { name: "label", label: "Label" }], addLabel: "Add counter" },
+  service: { label: "Services", fields: [{ name: "icon", label: "Icon", type: "select", options: ["lni-apartment","lni-plane","lni-ship","lni-car-alt","lni-map","lni-compass","lni-shield","lni-heart","lni-star","lni-sun","lni-camera"] }, { name: "title", label: "Title" }, { name: "text", label: "Description", type: "textarea" }, { name: "link_url", label: "Link" }], addLabel: "Add service" },
+  package: { label: "Packages", fields: [{ name: "title", label: "Title" }, { name: "text", label: "Description", type: "textarea" }, { name: "image", label: "Image URL" }, { name: "price", label: "Price" }, { name: "duration_days", label: "Days" }, { name: "link_url", label: "Link" }], addLabel: "Add package" },
+  gallery_item: { label: "Gallery items", fields: [{ name: "title", label: "Caption" }, { name: "image", label: "Image URL" }], addLabel: "Add image" },
+};
+---
+
+<AdminLayout title="Edit section" crumbs={[{ label: "Pages", href: "/pages" }, { label: "Section" }]}>
+  <PageHeader eyebrow="Section editor" title={section.heading || "Untitled section"} description="Edit section content and manage components.">
+    <a slot="actions" href="/pages" class="btn"><Icon name="chevron" class="size-3.5 rotate-180" /> Back to pages</a>
+  </PageHeader>
+
+  <!-- Section content form -->
+  <form data-api={`/api/section/${sectionId}`} data-method="PUT" class="grid gap-5">
+    <Card title="Section content">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <Field label="Layout" name="layout" value={section.layout || "full"} options={["full", "image_left"]} />
+      </div>
+      <Field label="Heading" name="heading" value={section.heading ?? ""} hint="Main title text (without highlighted word)" />
+      <Field label="Highlighted word" name="highlighted_word" value={section.highlighted_word ?? ""} hint="Must be a substring of the heading — shown in accent color" />
+      <Field label="Text" name="text" rows={4} value={section.text ?? ""} />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <Field label="Button text" name="button_text" value={section.button_text ?? ""} />
+        <Field label="Button link" name="button_url" value={section.button_url ?? ""} />
+      </div>
+      <Field label="Image URL" name="image" value={section.image ?? ""} hint="Section image (background for full layout, side image for image_left)" />
+    </Card>
+
+    <div class="flex gap-2">
+      <button type="submit" class="btn btn-primary" data-set-status="Published"><Icon name="check" class="size-3.5" /> Save section</button>
+    </div>
+  </form>
+
+  <!-- Components by category -->
+  <div class="mt-5 grid gap-5">
+    {Object.entries(categoryConfig).map(([catName, config]) => {
+      const cat = categories.find((c: any) => c.name === catName);
+      const tiles = componentsByCategory[catName] || [];
+      return (
+        <Card title={config.label} subtitle={`${tiles.length} tiles`}>
+          {cat && (
+            <TileRepeater
+              sectionId={section.id}
+              categoryId={cat.id}
+              categoryName={catName}
+              tiles={tiles}
+              fields={config.fields}
+              addLabel={config.addLabel}
+            />
+          )}
+        </Card>
+      );
+    })}
+  </div>
+</AdminLayout>

@@ -1,0 +1,29 @@
+---
+import Icon from "./Icon.astro";
+interface Props {
+  label?: string;
+  addLabel?: string;
+  initial?: number;
+  hint?: string;
+  prefill?: Record<string, string>[];
+}
+const { label, addLabel = "Add item", initial = 1, hint, prefill = [] } = Astro.props;
+---
+
+<div data-repeater data-initial={initial} data-prefill={JSON.stringify(prefill)}>
+  {label && <span class="label">{label}</span>}
+  {hint && <p class="hint -mt-1 mb-2">{hint}</p>}
+  <div data-repeater-list class="grid gap-3"></div>
+  <template data-repeater-template>
+    <div data-repeater-item class="border-line bg-panel2 flex items-start gap-3 rounded-lg border p-3.5">
+      <span data-repeater-index class="text-accent-soft mt-1 grid size-6 shrink-0 place-items-center rounded-md bg-[#1c3446] text-[11px] font-bold">1</span>
+      <div class="grid min-w-0 flex-1 gap-3">
+        <slot />
+      </div>
+      <button type="button" data-repeater-remove title="Remove" class="text-dim hover:bg-danger/10 hover:text-danger mt-0.5 grid size-7 shrink-0 place-items-center rounded-md transition">
+        <Icon name="trash" class="size-4" />
+      </button>
+    </div>
+  </template>
+  <button type="button" data-repeater-add class="btn mt-3"><Icon name="plus" class="size-4" /> {addLabel}</button>
+</div>
