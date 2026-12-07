@@ -258,6 +258,11 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Przyciski paska edytora nie zabierają fokusu z edytowanego tekstu
+document.addEventListener("mousedown", (e) => {
+  if ((e.target as El).closest("[data-rt-cmd]")) e.preventDefault();
+});
+
 /* ---------- Input / change ---------- */
 document.addEventListener("input", (e) => {
   const t = e.target as HTMLInputElement;

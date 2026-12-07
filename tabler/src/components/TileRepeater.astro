@@ -1,6 +1,5 @@
 ---
 import Icon from "./Icon.astro";
-import Field from "./Field.astro";
 
 interface Tile {
   id: number;
@@ -15,6 +14,7 @@ interface Tile {
   duration_days?: number | string;
   position: number;
   is_visible: boolean;
+  [field: string]: unknown;
 }
 interface FieldDef {
   name: string;
@@ -104,14 +104,14 @@ const remaining = limit - tiles.length;
                   <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
                   <select class="input mt-0.5" data-tile-field={f.name} data-tile-id={tile.id}>
                     {f.options?.map((opt) => (
-                      <option value={opt} selected={opt === (tile[f.name] ?? "")}>{opt}</option>
+                      <option value={opt} selected={opt === String(tile[f.name] ?? "")}>{opt}</option>
                     ))}
                   </select>
                 </label>
               ) : f.type === "textarea" ? (
                 <label class="block">
                   <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
-                  <textarea class="input mt-0.5 resize-y" rows={2} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id}>{tile[f.name] ?? ""}</textarea>
+                  <textarea class="input mt-0.5 resize-y" rows={2} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id}>{String(tile[f.name] ?? "")}</textarea>
                 </label>
               ) : f.name === "image" ? (
                 <div class="block">
@@ -128,7 +128,7 @@ const remaining = limit - tiles.length;
               ) : (
                 <label class="block">
                   <span class="text-muted text-[10px] uppercase tracking-wider">{f.label}</span>
-                  <input type="text" class="input mt-0.5" value={tile[f.name] ?? ""} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id} />
+                  <input type="text" class="input mt-0.5" value={String(tile[f.name] ?? "")} placeholder={f.placeholder} data-tile-field={f.name} data-tile-id={tile.id} />
                 </label>
               )}
             </div>
@@ -194,7 +194,7 @@ const remaining = limit - tiles.length;
       }
     });
 
-    function getValue(el: HTMLElement): string | boolean {
+    function getValue(el: HTMLElement): string | number | boolean {
       if (el instanceof HTMLInputElement) {
         if (el.type === "checkbox") return el.checked;
         if (el.type === "number") return Number(el.value);

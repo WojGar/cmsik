@@ -6,7 +6,7 @@ interface Option {
 interface Props {
   label?: string;
   name: string;
-  type?: string;
+  type?: "text" | "email" | "password" | "tel" | "number" | "url" | "datetime-local";
   value?: string;
   placeholder?: string;
   hint?: string;

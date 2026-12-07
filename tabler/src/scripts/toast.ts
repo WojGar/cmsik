@@ -8,7 +8,7 @@ export function toast(msg: string, kind: "ok" | "info" | "error" = "ok") {
   el.className =
     "pointer-events-auto flex items-center gap-2.5 rounded-lg border border-line2 bg-[#172338] px-4 py-3 text-xs font-medium text-ink shadow-xl shadow-black/40";
   el.innerHTML = `<span class="size-1.5 rounded-full ${kind === "ok" ? "bg-ok" : kind === "error" ? "bg-danger" : "bg-accent"}"></span><span></span>`;
-  (el.lastElementChild as El).textContent = msg;
+  (el.lastElementChild as HTMLElement).textContent = msg;
   box.appendChild(el);
   setTimeout(() => {
     el.style.transition = "opacity .3s";

@@ -35,7 +35,6 @@ const trail: Crumb[] = crumbs ?? [{ label: title }];
 const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const inPages = path === "/pages" || path.startsWith("/pages/") || path.startsWith("/pages/edit/") || path.startsWith("/pages/section/");
 const inContent = path === "/messages" || path === "/subscribers" || path === "/menu";
-const pageActive = (slug: string) => path === `/pages/${slug}` || path === `/pages/edit/${slug}` || path.startsWith(`/pages/${slug}/`);
 
 const link = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition";
 const on = "bg-accent/15 text-[#70e0d7] shadow-[inset_2px_0_#39c9c1]";

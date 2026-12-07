@@ -2,8 +2,9 @@
 // Przekazuje cookie sesji z requestu przeglądarki i rzuca błąd zamiast zwracać puste dane.
 import type { AstroGlobal } from "astro";
 
-export const API_URL = import.meta.env.API_URL ?? "http://localhost:3000";
-export const PUBLIC_SITE_URL = import.meta.env.PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Czytane w runtime (process.env), żeby zbudowany panel dało się skonfigurować bez przebudowy
+export const API_URL = process.env.API_URL || "http://localhost:3000";
+export const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL || "http://localhost:3000";
 
 export class ApiError extends Error {
   constructor(
