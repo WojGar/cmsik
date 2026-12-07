@@ -69,8 +69,9 @@ authRouter.post("/forgot", (req, res) => {
 });
 
 authRouter.post("/reset", (req, res) => {
-  const { token, password } = req.body ?? {};
+  const { token, password, password_confirm } = req.body ?? {};
   if (!token || !password) return res.status(400).json({ error: "token and password are required" });
+  if (password_confirm !== undefined && password_confirm !== password) return res.status(400).json({ error: "Passwords do not match" });
   if (String(password).length < MIN_PASSWORD_LENGTH) {
     return res.status(400).json({ error: `Password must have at least ${MIN_PASSWORD_LENGTH} characters` });
   }

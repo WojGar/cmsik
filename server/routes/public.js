@@ -148,12 +148,13 @@ const getSectionWithComponents = (pageSlug, layoutFilter = null) => {
 const renderAbout = (req, res) => {
   const settings = getSettings();
   const menu = getMenu();
-  // Pobierz sekcję About z home (id=2 — współdzielony rekord)
-  const about = db.prepare("SELECT * FROM sections WHERE id = 2").get();
+  // Sekcja About ze strony głównej (layout image_left) — współdzielony rekord
+  const about = db
+    .prepare("SELECT s.* FROM sections s JOIN pages p ON p.id = s.page_id WHERE p.slug = 'home' AND s.layout = 'image_left' ORDER BY s.position LIMIT 1")
+    .get();
   if (!about) return res.status(404).send("About section not found");
   // Unpack meta JSON (optional fields)
-  let meta = {};
-  try { meta = JSON.parse(about.meta || "{}"); } catch {}
+  const meta = about.meta ? JSON.parse(about.meta) : {};
   // Pobierz wszystkie komponenty dla tej sekcji
   const components = db
     .prepare(
@@ -198,8 +199,16 @@ publicRouter.get("/about.html", renderAbout);
 const renderServices = (req, res) => {
   const settings = getSettings();
   const menu = getMenu();
-  // Sekcja Services na home (id=3)
-  const servicesSection = db.prepare("SELECT * FROM sections WHERE id = 3").get();
+  // Sekcja Services ze strony głównej — ta, która zawiera kafelki usług
+  const servicesSection = db
+    .prepare(
+      `SELECT s.* FROM sections s JOIN pages p ON p.id = s.page_id
+       WHERE p.slug = 'home' AND s.layout = 'full' AND EXISTS (
+         SELECT 1 FROM components c JOIN component_categories cc ON cc.id = c.category_id
+         WHERE c.section_id = s.id AND cc.name = 'service')
+       ORDER BY s.position LIMIT 1`
+    )
+    .get();
   if (!servicesSection) return res.status(404).send("Services section not found");
   const services = db
     .prepare(
@@ -270,8 +279,7 @@ const renderContact = (req, res) => {
   const settings = getSettings();
   const menu = getMenu();
   const data = getSectionWithComponents("contact");
-  let openingHours = [];
-  try { openingHours = JSON.parse(settings.opening_hours || "[]"); } catch {}
+  const openingHours = JSON.parse(settings.opening_hours || "[]");
   res.render("public/contact", {
     settings,
     menu: {
